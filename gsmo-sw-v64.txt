@@ -1,0 +1,39 @@
+/* GSMO/BUS BUSINESS V64 — cache applicatif hors connexion */
+const CACHE_NAME = 'gsmo-bus-v64-shell';
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    try { await cache.add(new Request(self.registration.scope, {cache: 'reload'})); } catch (_) {}
+    await self.skipWaiting();
+  })());
+});
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k.startsWith('gsmo-bus-') && k !== CACHE_NAME).map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  const isAppPage = req.mode === 'navigate' && url.origin === self.location.origin;
+  const isScript = req.destination === 'script';
+  if (!isAppPage && !isScript) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    if (isAppPage) {
+      try { const fresh = await fetch(req); if (fresh && fresh.ok) cache.put(req, fresh.clone()); return fresh; }
+      catch (_) { return (await cache.match(req)) || (await cache.match(self.registration.scope)) || new Response('GSMO/BUS : page hors connexion indisponible. Ouvrez l’application une première fois avec Internet.', {status: 503, headers: {'Content-Type':'text/plain; charset=utf-8'}}); }
+    }
+    try {
+      const fresh = await fetch(req);
+      if (fresh && (fresh.ok || fresh.type === 'opaque')) cache.put(req, fresh.clone());
+      return fresh;
+    } catch (_) {
+      const cached = await cache.match(req);
+      return cached || new Response('', {status: 503});
+    }
+  })());
+});
