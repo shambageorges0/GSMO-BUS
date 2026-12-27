@@ -1,0 +1,2 @@
+[functions.gsmo-admin-users]
+verify_jwt = false
