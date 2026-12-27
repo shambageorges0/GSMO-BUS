@@ -186,3 +186,60 @@
   else attachButtons();
   window.GSMOCameraScannerV65 = { open:showScanner, close:closeScanner };
 })();
+
+/* GSMO/BUS V67 — bouton caméra toujours visible à côté du champ de code QR/barres. */
+(function () {
+  'use strict';
+  const view = () => document.getElementById('view');
+  const isCodeField = input => {
+    if (!input || !/^(INPUT|TEXTAREA)$/.test(input.tagName)) return false;
+    const meta = [input.id, input.name, input.placeholder, input.getAttribute('aria-label'), input.getAttribute('title')].join(' ').toLowerCase();
+    const parentText = (input.parentElement?.innerText || '').slice(0, 500).toLowerCase();
+    return /(qr|code.?bar|barcode|code.?produit|code.?article|scanner|scan)/i.test(meta + ' ' + parentText);
+  };
+  function addCameraButtons() {
+    const root = view();
+    if (!root) return;
+    const candidates = Array.from(root.querySelectorAll('input,textarea')).filter(isCodeField);
+    const scanButtons = Array.from(root.querySelectorAll('button')).filter(b => /(qr|code.?bar|scanner|scan)/i.test(b.innerText || b.textContent || ''));
+    for (const input of candidates) {
+      const parent = input.parentElement;
+      if (!parent || parent.querySelector('.gsmo-v67-camera-button')) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn full gsmo-v67-camera-button';
+      button.textContent = '📷 OUVRIR LA CAMÉRA POUR SCANNER';
+      button.style.cssText = 'display:block!important;visibility:visible!important;width:100%;min-height:50px;margin:10px 0;background:#087da5;color:#fff;border:0;border-radius:10px;font-weight:700;font-size:15px;position:relative;z-index:30';
+      button.addEventListener('click', function () {
+        const open = window.GSMOCameraScannerV65?.open;
+        if (typeof open !== 'function') {
+          alert('Le module caméra est en cours de chargement. Fermez puis rouvrez cet écran.');
+          return;
+        }
+        open(code => {
+          input.value = code;
+          input.dispatchEvent(new Event('input', { bubbles:true }));
+          input.dispatchEvent(new Event('change', { bubbles:true }));
+        });
+      });
+      input.insertAdjacentElement('afterend', button);
+    }
+    for (const trigger of scanButtons) {
+      if (trigger.dataset.gsmoV67Camera === '1') continue;
+      trigger.dataset.gsmoV67Camera = '1';
+      trigger.addEventListener('click', function () {
+        setTimeout(addCameraButtons, 80);
+      }, true);
+    }
+  }
+  const start = () => {
+    addCameraButtons();
+    const root = view();
+    if (root && window.MutationObserver) {
+      new MutationObserver(addCameraButtons).observe(root, { childList:true, subtree:true, attributes:true, attributeFilter:['placeholder','aria-label','title'] });
+    }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+  window.addEventListener('load', () => setTimeout(addCameraButtons, 300));
+})();
