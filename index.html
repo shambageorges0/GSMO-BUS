@@ -3000,3 +3000,117 @@ if(document.readyState==="loading"){
 window.GSMOComplementaryToolsV65={calculator,calendar,converter};
 })();
 </script>
+// SCANNER GSMO/BUS : CAMERA + SAISIE MANUELLE
+let stream=null,scanTimer=null;
+
+async function scanner(onCode){
+  const el=view();
+  if(!el)return;
+
+  el.querySelector('#v34ScanBox')?.remove();
+
+  el.insertAdjacentHTML('beforeend',`
+    <div id="v34ScanBox" class="g9card">
+      <h3>Scanner QR / code-barres</h3>
+      <video id="v34Video" playsinline autoplay muted
+        style="width:100%;max-height:300px;background:#111;border-radius:12px">
+      </video>
+      <p id="v34ScanMsg">Ouverture de la caméra...</p>
+
+      <label>Saisir le code manuellement</label>
+      <input id="v34ManualCode" type="text"
+        placeholder="Entrez le code du produit">
+
+      <button class="btn primary" id="v34UseManual" type="button">
+        UTILISER CE CODE
+      </button>
+
+      <button class="btn danger" id="v34StopScan" type="button">
+        FERMER
+      </button>
+    </div>
+  `);
+
+  const manual=()=>{
+    const value=document.getElementById('v34ManualCode')?.value.trim();
+    if(!value){
+      alert('Saisissez un code.');
+      return;
+    }
+    stop();
+    onCode(value);
+  };
+
+  document.getElementById('v34UseManual').onclick=manual;
+
+  document.getElementById('v34ManualCode')
+    .addEventListener('keydown',e=>{
+      if(e.key==='Enter')manual();
+    });
+
+  document.getElementById('v34StopScan').onclick=stop;
+
+  try{
+    if(!window.isSecureContext)
+      throw new Error('La caméra nécessite HTTPS.');
+
+    if(!navigator.mediaDevices?.getUserMedia)
+      throw new Error('Caméra non disponible dans ce navigateur.');
+
+    stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:'environment'}},
+      audio:false
+    });
+
+    const video=document.getElementById('v34Video');
+    video.srcObject=stream;
+    await video.play();
+
+    if(!('BarcodeDetector' in window)){
+      document.getElementById('v34ScanMsg').textContent=
+        'Caméra ouverte. Saisissez le code manuellement ci-dessous.';
+      return;
+    }
+
+    const formats=[
+      'qr_code','ean_13','ean_8','code_128',
+      'code_39','upc_a','upc_e','itf'
+    ];
+
+    const detector=new BarcodeDetector({formats});
+
+    document.getElementById('v34ScanMsg').textContent=
+      'Placez le code devant la caméra.';
+
+    const tick=async()=>{
+      if(video.readyState<2)return;
+      try{
+        const codes=await detector.detect(video);
+        if(codes.length){
+          const value=codes[0].rawValue;
+          stop();
+          onCode(value);
+        }
+      }catch(e){}
+    };
+
+    scanTimer=setInterval(tick,450);
+
+  }catch(e){
+    document.getElementById('v34ScanMsg').textContent=
+      'Caméra indisponible : '+e.message+
+      '. Vous pouvez saisir le code manuellement.';
+  }
+}
+
+function stop(){
+  if(scanTimer)clearInterval(scanTimer);
+  scanTimer=null;
+
+  if(stream){
+    stream.getTracks().forEach(track=>track.stop());
+  }
+
+  stream=null;
+  document.getElementById('v34ScanBox')?.remove();
+}
