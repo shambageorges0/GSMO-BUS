@@ -2781,3 +2781,222 @@ show=function(s){
 </script>
 
 </body></html>
+
+<script>
+/* GSMO/BUS V65 — OUTILS COMPLEMENTAIRES */
+(function(){
+"use strict";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+
+function addTools(){
+ const nav=$("nav");
+ if(!nav) return;
+ [
+  ["gsmoCalculator","Calculatrice scientifique"],
+  ["gsmoCalendar","Calendrier"],
+  ["gsmoConverter","Convertisseur"]
+ ].forEach(([key,label])=>{
+  let b=nav.querySelector('[data-sec="'+key+'"]');
+  if(!b){
+   b=document.createElement("button");
+   b.type="button";
+   b.dataset.sec=key;
+   b.textContent=label;
+   nav.appendChild(b);
+  }
+  b.onclick=e=>{
+   e.preventDefault();
+   window.show(key);
+  };
+ });
+}
+
+function calculator(el){
+ el.innerHTML=`
+ <h3>Calculatrice scientifique GSMO/BUS</h3>
+ <input id="gcalcDisplay" type="text" inputmode="decimal"
+ placeholder="Entrez une opération"
+ style="width:100%;font-size:24px;text-align:right;padding:13px">
+ <p class="muted">Fonctions : +, −, ×, ÷, %, puissances, racines et trigonométrie.</p>
+ <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px">
+ ${["7","8","9","/","4","5","6","*","1","2","3","-","0",".","(",")","+","%","^","=","sin(","cos(","tan(","sqrt(","log(","ln(","pi","e","AC","⌫"].map(x=>
+ `<button type="button" class="btn light" data-calc="${x}">${x}</button>`
+ ).join("")}
+ </div>
+ <button type="button" class="btn full" id="gcalcClear">EFFACER</button>
+ <p id="gcalcResult" class="notice">Résultat affiché ici.</p>`;
+
+ const display=$("gcalcDisplay");
+ const result=$("gcalcResult");
+
+ el.querySelectorAll("[data-calc]").forEach(b=>{
+  b.onclick=()=>{
+   const x=b.dataset.calc;
+   if(x==="AC"){display.value="";result.textContent="";return}
+   if(x==="⌫"){display.value=display.value.slice(0,-1);return}
+   if(x==="="){calculate();return}
+   if(x==="pi"){display.value+="pi";return}
+   display.value+=x;
+   display.focus();
+  };
+ });
+
+ function calculate(){
+  try{
+   let exp=display.value.replace(/×/g,"*").replace(/÷/g,"/");
+   if(!exp.trim())return;
+   if(!/^[0-9+\-*/().%\s^a-zA-Z]*$/.test(exp))
+    throw Error("Expression non autorisée.");
+
+   const names=exp.match(/[A-Za-z]+/g)||[];
+   const allowed=["sin","cos","tan","sqrt","log","ln","abs","pi","e"];
+   if(names.some(n=>!allowed.includes(n)))throw Error("Fonction inconnue.");
+
+   exp=exp.replace(/\bpi\b/g,"Math.PI")
+    .replace(/\be\b/g,"Math.E")
+    .replace(/\bsin\(/g,"Math.sin(")
+    .replace(/\bcos\(/g,"Math.cos(")
+    .replace(/\btan\(/g,"Math.tan(")
+    .replace(/\bsqrt\(/g,"Math.sqrt(")
+    .replace(/\blog\(/g,"Math.log10(")
+    .replace(/\bln\(/g,"Math.log(")
+    .replace(/\babs\(/g,"Math.abs(")
+    .replace(/\^/g,"**");
+
+   if(/[^0-9+\-*/().%\s*MathPIE]/.test(exp.replace(/Math/g,"").replace(/PI/g,"").replace(/E/g,"")))
+    throw Error("Expression invalide.");
+
+   const value=Function('"use strict";return ('+exp+')')();
+   if(!Number.isFinite(value))throw Error("Résultat impossible.");
+   result.textContent="Résultat : "+value.toLocaleString("fr-FR",{maximumFractionDigits:10});
+   display.value=String(value);
+  }catch(e){result.textContent="Erreur : vérifiez votre opération."}
+ }
+ $("gcalcClear").onclick=()=>{display.value="";result.textContent="Résultat affiché ici."};
+ display.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();calculate()}};
+}
+
+function calendar(el){
+ const KEY="gsmo_calendar_events_v65";
+ const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return []}};
+ const save=x=>localStorage.setItem(KEY,JSON.stringify(x));
+ const today=new Date().toISOString().slice(0,10);
+
+ function render(){
+  const events=read().sort((a,b)=>a.date.localeCompare(b.date));
+  el.innerHTML=`
+   <h3>Calendrier GSMO/BUS</h3>
+   <p class="muted">Planifiez vos réunions, rendez-vous, paiements et échéances.</p>
+   <label>Date</label>
+   <input id="gcalDate" type="date" value="${today}" style="width:100%">
+   <label>Heure</label>
+   <input id="gcalTime" type="time" style="width:100%">
+   <label>Événement</label>
+   <input id="gcalName" placeholder="Ex. Réunion des vendeurs" style="width:100%">
+   <label>Description</label>
+   <textarea id="gcalDesc" placeholder="Détails de l'événement" style="width:100%"></textarea>
+   <button class="btn full" id="gcalAdd">ENREGISTRER L'ÉVÉNEMENT</button>
+   <h3>Agenda</h3>
+   <label>Afficher à partir du</label>
+   <input id="gcalFilter" type="date" value="${today}" style="width:100%">
+   <div id="gcalList"></div>
+   <p class="muted">Les événements sont conservés sur cet appareil.</p>`;
+
+  function list(){
+   const from=$("gcalFilter").value;
+   const filtered=read().filter(x=>x.date>=from);
+   $("gcalList").innerHTML=filtered.map(x=>`
+    <div class="box" style="margin-top:9px">
+     <b>${esc(x.name)}</b>
+     <p>${esc(x.date)} à ${esc(x.time||"—")}</p>
+     <p>${esc(x.desc||"")}</p>
+     <button class="btn danger" data-del-event="${esc(x.id)}">SUPPRIMER</button>
+    </div>`).join("")||"<p>Aucun événement prévu.</p>";
+
+   $("gcalList").querySelectorAll("[data-del-event]").forEach(b=>{
+    b.onclick=()=>{
+     if(!confirm("Supprimer cet événement ?"))return;
+     save(read().filter(x=>x.id!==b.dataset.delEvent));
+     list();
+    };
+   });
+  }
+
+  $("gcalAdd").onclick=()=>{
+   const name=$("gcalName").value.trim();
+   const date=$("gcalDate").value;
+   if(!name||!date){alert("Indiquez le nom et la date.");return}
+   const events=read();
+   events.push({
+    id:Date.now().toString(),
+    name,date,
+    time:$("gcalTime").value,
+    desc:$("gcalDesc").value.trim()
+   });
+   save(events);
+   render();
+  };
+  $("gcalFilter").onchange=list;
+  list();
+ }
+ render();
+}
+
+function converter(el){
+ el.innerHTML=`
+ <h3>Convertisseur GSMO/BUS</h3>
+ <label>Montant</label>
+ <input id="gconvAmount" type="number" value="1" min="0" style="width:100%">
+ <label>Taux de change : 1 USD = combien de CDF ?</label>
+ <input id="gconvRate" type="number" min="0.01" value="${Number(localStorage.getItem("gsmo_tool_rate")||2300)}" style="width:100%">
+ <button class="btn light full" id="gconvSave">ENREGISTRER LE TAUX</button>
+ <div class="box">
+  <p>USD vers CDF</p><h3 id="gconvUsd">2 300 CDF</h3>
+  <p>CDF vers USD</p><h3 id="gconvCdf">0 USD</h3>
+ </div>
+ <p class="muted">Ce taux sert uniquement à ce convertisseur et ne modifie pas les paramètres comptables de l'entreprise.</p>`;
+
+ function update(){
+  const a=Number($("gconvAmount").value||0);
+  const r=Number($("gconvRate").value||0);
+  $("gconvUsd").textContent=(a*r).toLocaleString("fr-FR")+" CDF";
+  $("gconvCdf").textContent=(r>0?a/r:0).toLocaleString("fr-FR",{maximumFractionDigits:4})+" USD";
+ }
+ $("gconvAmount").oninput=update;
+ $("gconvRate").oninput=update;
+ $("gconvSave").onclick=()=>{
+  const r=Number($("gconvRate").value);
+  if(r<=0){alert("Taux invalide.");return}
+  localStorage.setItem("gsmo_tool_rate",String(r));
+  alert("Taux enregistré pour le convertisseur.");
+  update();
+ };
+ update();
+}
+
+const oldShow=window.show;
+window.show=function(s){
+ const el=$("view");
+ if(s==="gsmoCalculator")return calculator(el);
+ if(s==="gsmoCalendar")return calendar(el);
+ if(s==="gsmoConverter")return converter(el);
+ if(typeof oldShow==="function")return oldShow.apply(this,arguments);
+};
+
+const oldBuild=window.buildNav;
+window.buildNav=function(){
+ if(typeof oldBuild==="function")oldBuild.apply(this,arguments);
+ addTools();
+};
+
+if(document.readyState==="loading"){
+ document.addEventListener("DOMContentLoaded",addTools);
+}else{addTools()}
+
+window.GSMOComplementaryToolsV65={calculator,calendar,converter};
+})();
+</script>
