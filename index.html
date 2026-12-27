@@ -1824,20 +1824,56 @@ show=function(s){
  }
  // Print is always available in the daily report, even if the existing report screen rendered successfully.
  function addPrint(){const el=view();if(!el||$('v34PrintReport'))return;const b=document.createElement('button');b.id='v34PrintReport';b.className='btn light full';b.textContent='IMPRIMER / ENREGISTRER LE RAPPORT PDF';b.onclick=()=>window.print();el.appendChild(b)}
- // Camera scanner: no manual barcode field; the camera reads QR and common retail barcode formats.
- let stream=null,scanTimer=null;
+ // Scanner QR/code-barres avec saisie manuelle de secours (Android et iPhone).
+ let stream=null,scanTimer=null,scanBusy=false;
  async function scanner(onCode){
-   const el=view();if(!el)return;
-   if(!('BarcodeDetector'in window)){alert('La lecture par caméra nécessite un navigateur Android/iPhone compatible avec BarcodeDetector.');return}
-   const formats=['qr_code','ean_13','ean_8','code_128','code_39','upc_a','upc_e','itf'];
-   let detector;try{detector=new BarcodeDetector({formats})}catch(e){alert('Formats de lecture non disponibles sur cet appareil.');return}
-   el.insertAdjacentHTML('beforeend',`<div id="v34ScanBox" class="g9card"><h3>Scanner un code QR / code-barres</h3><video id="v34Video" playsinline autoplay style="width:100%;max-height:300px;background:#111;border-radius:12px"></video><p id="v34ScanMsg">Placez le code devant la caméra.</p><button class="btn danger" id="v34StopScan">FERMER LE SCANNER</button></div>`);
-   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const video=$('v34Video');video.srcObject=stream;await video.play();
-     const tick=async()=>{if(!video||video.readyState<2)return;try{const codes=await detector.detect(video);if(codes.length){const value=codes[0].rawValue;stop();onCode(value);return}}catch(_){} };scanTimer=setInterval(tick,450);
-   }catch(e){stop();alert('Caméra inaccessible : '+e.message)}
+   const el=view(); if(!el)return;
+   stop();
+   el.insertAdjacentHTML('beforeend',`<div id="v34ScanBox" class="g9card">
+     <h3>Scanner QR / code-barres</h3>
+     <video id="v34Video" playsinline autoplay muted style="width:100%;max-height:300px;background:#111;border-radius:12px"></video>
+     <p id="v34ScanMsg">Préparation de la caméra…</p>
+     <label for="v34ManualCode">Ou saisir le code manuellement</label>
+     <input id="v34ManualCode" type="text" autocomplete="off" placeholder="Entrez le code du produit">
+     <button type="button" class="btn primary" id="v34UseManual">UTILISER CE CODE</button>
+     <button type="button" class="btn danger" id="v34StopScan">FERMER LE SCANNER</button>
+   </div>`);
+   const msg=$('v34ScanMsg'), video=$('v34Video');
+   const manual=()=>{const value=$('v34ManualCode')?.value.trim();if(!value){alert('Saisissez un code produit.');return}stop();onCode(value)};
+   $('v34UseManual').onclick=manual;
+   $('v34ManualCode').addEventListener('keydown',e=>{if(e.key==='Enter')manual()});
    $('v34StopScan').onclick=stop;
+   try{
+     if(!window.isSecureContext)throw new Error('La caméra exige une adresse HTTPS.');
+     if(!navigator.mediaDevices?.getUserMedia)throw new Error('La caméra n’est pas disponible dans ce navigateur.');
+     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+     video.srcObject=stream; await video.play();
+     if(!('BarcodeDetector' in window)){
+       msg.textContent='Caméra ouverte, mais lecture automatique non prise en charge. Saisissez le code ci-dessus.';
+       return;
+     }
+     const formats=['qr_code','ean_13','ean_8','code_128','code_39','upc_a','upc_e','itf'];
+     let detector;
+     try{detector=new BarcodeDetector({formats})}
+     catch(e){msg.textContent='Lecture automatique indisponible sur cet appareil. Saisissez le code ci-dessus.';return}
+     msg.textContent='Placez le QR code ou le code-barres devant la caméra.';
+     const tick=async()=>{
+       if(scanBusy||!video||video.readyState<2)return;
+       scanBusy=true;
+       try{const codes=await detector.detect(video);if(codes.length&&codes[0].rawValue){const value=codes[0].rawValue;stop();onCode(value)}}
+       catch(e){}
+       finally{scanBusy=false}
+     };
+     scanTimer=setInterval(tick,450);
+   }catch(e){
+     if(msg)msg.textContent='Caméra indisponible : '+(e.message||'autorisation refusée')+'. Vous pouvez saisir le code manuellement.';
+   }
  }
- function stop(){if(scanTimer)clearInterval(scanTimer);scanTimer=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('v34ScanBox')?.remove()}
+ function stop(){
+   if(scanTimer)clearInterval(scanTimer);scanTimer=null;scanBusy=false;
+   if(stream)stream.getTracks().forEach(track=>track.stop());stream=null;
+   $('v34Video')?.pause();$('v34ScanBox')?.remove();
+ }
  function addProductMedia(target){
    const form=target.querySelector('#pname'); if(!form||target.querySelector('#v34ProductMedia'))return; let photoData=null;
    const row=document.createElement('div');row.id='v34ProductMedia';row.innerHTML=`<label>Photo du produit (prise avec la caméra)</label><input id="v34Photo" type="file" accept="image/*" capture="environment"><div id="v34PhotoPreview"></div><label>Identification du produit par code</label><p class="muted">Le code est lu par caméra ; il n'est pas saisi manuellement.</p><button type="button" class="btn light" id="v34ScanProduct">SCANNER QR / CODE-BARRES</button><input id="v34CodeValue" type="hidden">`;
@@ -3000,117 +3036,3 @@ if(document.readyState==="loading"){
 window.GSMOComplementaryToolsV65={calculator,calendar,converter};
 })();
 </script>
-// SCANNER GSMO/BUS : CAMERA + SAISIE MANUELLE
-let stream=null,scanTimer=null;
-
-async function scanner(onCode){
-  const el=view();
-  if(!el)return;
-
-  el.querySelector('#v34ScanBox')?.remove();
-
-  el.insertAdjacentHTML('beforeend',`
-    <div id="v34ScanBox" class="g9card">
-      <h3>Scanner QR / code-barres</h3>
-      <video id="v34Video" playsinline autoplay muted
-        style="width:100%;max-height:300px;background:#111;border-radius:12px">
-      </video>
-      <p id="v34ScanMsg">Ouverture de la caméra...</p>
-
-      <label>Saisir le code manuellement</label>
-      <input id="v34ManualCode" type="text"
-        placeholder="Entrez le code du produit">
-
-      <button class="btn primary" id="v34UseManual" type="button">
-        UTILISER CE CODE
-      </button>
-
-      <button class="btn danger" id="v34StopScan" type="button">
-        FERMER
-      </button>
-    </div>
-  `);
-
-  const manual=()=>{
-    const value=document.getElementById('v34ManualCode')?.value.trim();
-    if(!value){
-      alert('Saisissez un code.');
-      return;
-    }
-    stop();
-    onCode(value);
-  };
-
-  document.getElementById('v34UseManual').onclick=manual;
-
-  document.getElementById('v34ManualCode')
-    .addEventListener('keydown',e=>{
-      if(e.key==='Enter')manual();
-    });
-
-  document.getElementById('v34StopScan').onclick=stop;
-
-  try{
-    if(!window.isSecureContext)
-      throw new Error('La caméra nécessite HTTPS.');
-
-    if(!navigator.mediaDevices?.getUserMedia)
-      throw new Error('Caméra non disponible dans ce navigateur.');
-
-    stream=await navigator.mediaDevices.getUserMedia({
-      video:{facingMode:{ideal:'environment'}},
-      audio:false
-    });
-
-    const video=document.getElementById('v34Video');
-    video.srcObject=stream;
-    await video.play();
-
-    if(!('BarcodeDetector' in window)){
-      document.getElementById('v34ScanMsg').textContent=
-        'Caméra ouverte. Saisissez le code manuellement ci-dessous.';
-      return;
-    }
-
-    const formats=[
-      'qr_code','ean_13','ean_8','code_128',
-      'code_39','upc_a','upc_e','itf'
-    ];
-
-    const detector=new BarcodeDetector({formats});
-
-    document.getElementById('v34ScanMsg').textContent=
-      'Placez le code devant la caméra.';
-
-    const tick=async()=>{
-      if(video.readyState<2)return;
-      try{
-        const codes=await detector.detect(video);
-        if(codes.length){
-          const value=codes[0].rawValue;
-          stop();
-          onCode(value);
-        }
-      }catch(e){}
-    };
-
-    scanTimer=setInterval(tick,450);
-
-  }catch(e){
-    document.getElementById('v34ScanMsg').textContent=
-      'Caméra indisponible : '+e.message+
-      '. Vous pouvez saisir le code manuellement.';
-  }
-}
-
-function stop(){
-  if(scanTimer)clearInterval(scanTimer);
-  scanTimer=null;
-
-  if(stream){
-    stream.getTracks().forEach(track=>track.stop());
-  }
-
-  stream=null;
-  document.getElementById('v34ScanBox')?.remove();
-}
