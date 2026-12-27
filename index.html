@@ -203,7 +203,7 @@ document.getElementById("loginBtn").onclick=async()=>{
 };
 function openApp(){document.getElementById("login").classList.add("hidden");document.getElementById("home").classList.add("hidden");document.getElementById("app").classList.remove("hidden");document.getElementById("rolePill").textContent=roles[role].label;document.getElementById("appTitle").textContent="Espace "+roles[role].label;document.getElementById("appDesc").textContent=roles[role].desc;buildNav();show("dashboard");window.dispatchEvent(new Event("gsmo:session"))}
 document.getElementById("logout").onclick=async()=>{try{if(window.GSMOSupabase)await GSMOSupabase.auth.signOut()}catch(e){}window.GSMOCurrentUser=null;role=null;document.getElementById("app").classList.add("hidden");document.getElementById("home").classList.remove("hidden")};
-function buildNav(){let items=role==="patron"?[["dashboard","Accueil"],["products","Stock / Produits"],["payroll","Gestion de la paie"],["prices","Paramètres prix"],["budget","Budget"],["accounts","Comptes utilisateurs"]]:[["dashboard","Accueil"],["future","Fonctions"]];document.getElementById("nav").innerHTML=items.map(x=>`<button data-sec="${x[0]}">${x[1]}</button>`).join("");document.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>show(b.dataset.sec))}
+function buildNav(){let items=role==="patron"?[["dashboard","Accueil"],["products","Stock / Produits"],["payroll","Gestion de la paie"],["prices","Paramètres prix"],["budget","Budget"],["accounts","Comptes utilisateurs"],["productAlerts","Alertes écoulement & pertes"]]:[["dashboard","Accueil"],["future","Fonctions"]];document.getElementById("nav").innerHTML=items.map(x=>`<button data-sec="${x[0]}">${x[1]}</button>`).join("");document.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>show(b.dataset.sec))}
 function show(s){
  section=s;
  let v=document.getElementById("view");
@@ -218,6 +218,7 @@ function show(s){
  }
 if(s==="dashboard"){v.innerHTML=`<h3>Vue générale</h3><div class="stats"><div class="stat"><small>Produits enregistrés</small><strong>${products.length}</strong></div><div class="stat"><small>Quantité totale en stock</small><strong>${money(products.reduce((a,p)=>a+Number(p.qty||0),0))}</strong></div><div class="stat"><small>Loyer global mensuel</small><strong>${money(budget.rent)} CDF</strong></div><div class="stat"><small>Taux de change</small><strong>${money(settings.rate)} CDF/USD</strong></div></div><div class="notice">La gestion de la paie est connectée à Supabase. Le Patron peut configurer les modes de rémunération, les taux et les ajustements dans « Gestion de la paie ». Les ventes, présences et autres modules conservent leurs fonctions existantes.</div>`}
 if(s==="products")renderProducts(v);
+if(s==="productAlerts"&&window.GSMOProductAlertsV76)GSMOProductAlertsV76.render(v);
 if(s==="budget")renderBudget(v);
 if(s==="prices")renderPrices(v);if(s==="accounts")renderAccounts(v);if(s==="payroll")renderPayroll(v)}
 
@@ -3059,3 +3060,4 @@ window.GSMOComplementaryToolsV65={calculator,calendar,converter};
 <script src="./gsmo-v73-stock-profile.js?v=73.2" defer></script>
 <script src="./gsmo-v74-profile-identity.js?v=74.1" defer></script>
 <script src="./gsmo-v75-user-management.js?v=75.1" defer></script>
+<script src="./gsmo-v76-product-alerts.js?v=76.1" defer></script>
