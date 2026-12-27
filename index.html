@@ -183,6 +183,7 @@ document.getElementById("loginBtn").onclick=async()=>{
   role=normalizedProfileRole;
   await gsmoSaveOfflineCredentialV64(window.GSMOCurrentUser,password);
   msg.textContent='';openApp();
+  if(!gsmoProductPhotoChannel&&GSMOSupabase){gsmoProductPhotoChannel=GSMOSupabase.channel('gsmo-product-photos-live').on('postgres_changes',{event:'*',schema:'public',table:'products'},()=>{const activeRole=window.GSMOCurrentUser?.role;if(((activeRole==='vendeur'||activeRole==='associe')&&section==='catalogPhotos')||(activeRole==='client'&&section==='catalog')){if(typeof window.show==='function')window.show(section);}}).subscribe();}
   if(normalizedProfileRole==='patron'){
    gsmoSetCloudStatus('Connexion réussie. Chargement des produits depuis Supabase…');
    try{
@@ -1170,7 +1171,7 @@ show=function(s){
    listeners.push({ref:catalogRef,fn:catalogFn});
    if(user.role==="patron"){
      const currentProducts=(()=>{try{return JSON.parse(localStorage.getItem("gsmobus_products_v2")||"[]")}catch(_){return []}})();
-     const publicRows=currentProducts.map((p,i)=>({id:String(p.id||("P"+i)),name:p.name||"",cat:p.cat||"",sell:Number(p.sell||0),qty:Number(p.qty||0),code:p.code||""}));
+     const publicRows=currentProducts.map((p,i)=>({id:String(p.id||("P"+i)),name:p.name||"",cat:p.cat||"",sell:Number(p.sell||0),qty:Number(p.qty||0),code:p.code||"",photoUrl:p.photoUrl||p.photo_url||""}));
      await db.ref("publicCatalog/"+businessId).set(publicRows);
    }
    status("Synchronisation active — ventes, présences, commandes et catalogue.",true);
