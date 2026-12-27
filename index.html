@@ -1834,11 +1834,12 @@ show=function(s){
      <video id="v34Video" playsinline autoplay muted
        style="display:block;width:100%;min-height:220px;max-height:360px;object-fit:contain;background:#111;border-radius:12px"></video>
      <p id="v34ScanMsg" role="status">Demande d’accès à la caméra…</p>
-     <details id="v34ManualDetails"><summary>Saisie manuelle (solution de secours)</summary>
-       <label for="v34ManualCode">Code du produit</label>
-       <input id="v34ManualCode" type="text" autocomplete="off" inputmode="text" placeholder="Entrez le code du produit">
-       <button type="button" class="btn primary" id="v34UseManual">UTILISER CE CODE</button>
-     </details>
+     <div id="v34ManualDetails" style="display:block!important;visibility:visible!important;background:#fff;color:#172554;padding:14px;border:2px solid #0891b2;border-radius:12px;margin:12px 0">
+       <h3 style="margin:0 0 10px;color:#172554">SAISIE MANUELLE DU CODE</h3>
+       <label for="v34ManualCode" style="display:block;color:#172554;font-weight:700;margin-bottom:6px">Code du produit</label>
+       <input id="v34ManualCode" type="text" autocomplete="off" inputmode="text" placeholder="Entrez le code du produit" style="display:block!important;visibility:visible!important;width:100%;min-height:48px;padding:10px;border:1px solid #64748b;border-radius:8px;background:#fff;color:#111">
+       <button type="button" class="btn primary" id="v34UseManual" style="display:block!important;visibility:visible!important;margin-top:10px">UTILISER CE CODE</button>
+     </div>
      <button type="button" class="btn danger" id="v34StopScan">FERMER LE SCANNER</button>
    </div>`);
    const msg=$('v34ScanMsg'), video=$('v34Video');
