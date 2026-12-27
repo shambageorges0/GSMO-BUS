@@ -371,29 +371,8 @@ async function renderPayroll(v){
 }
 
 async function renderAccounts(v){
- v.innerHTML=`<h3>Créer un compte utilisateur</h3>
- <p class="muted">Le Patron peut créer les comptes Vendeur, Associé et Client directement ici. Le rôle Patron ne peut pas être attribué depuis ce formulaire.</p>
- <div class="row"><div><label>Nom complet</label><input id="newUserName" autocomplete="name" placeholder="Nom de l'utilisateur"></div><div><label>Adresse e-mail</label><input id="newUserEmail" type="email" autocomplete="email" placeholder="nom@exemple.com"></div></div>
- <div class="row"><div><label>Mot de passe provisoire (8 caractères minimum)</label><input id="newUserPassword" type="password" minlength="8" autocomplete="new-password"></div><div><label>Profil</label><select id="newUserRole"><option value="vendeur">Vendeur</option><option value="associe">Associé</option><option value="client">Client</option></select></div></div>
- <button class="btn full" id="createBusinessUser">CRÉER LE COMPTE</button><p id="accountCreateMsg" class="muted" aria-live="polite"></p>
- <div class="notice">Le compte est créé dans Firebase Authentication et son rôle est enregistré côté serveur. Remets le mot de passe provisoire à l'utilisateur par un canal privé et demande-lui de le changer.</div>`;
- document.getElementById("createBusinessUser").onclick=async()=>{
-  const name=document.getElementById("newUserName").value.trim();
-  const email=document.getElementById("newUserEmail").value.trim();
-  const password=document.getElementById("newUserPassword").value;
-  const newRole=document.getElementById("newUserRole").value;
-  const msg=document.getElementById("accountCreateMsg");
-  if(!name||!email||password.length<8){msg.textContent="Complète le nom, l'e-mail et un mot de passe d'au moins 8 caractères.";return;}
-  if(!window.GSMOFirebase||!GSMOFirebase.functions){msg.textContent="Les fonctions Firebase ne sont pas initialisées.";return;}
-  const btn=document.getElementById("createBusinessUser");btn.disabled=true;msg.textContent="Création du compte en cours…";
-  try{
-   const create=GSMOFirebase.functions.httpsCallable("createBusinessUser");
-   const result=await create({displayName:name,email,password,role:newRole});
-   msg.textContent="Compte créé avec succès : "+result.data.email+" — profil "+roles[newRole].label+".";
-   document.getElementById("newUserName").value="";document.getElementById("newUserEmail").value="";document.getElementById("newUserPassword").value="";
-  }catch(e){msg.textContent=e.message||"Impossible de créer le compte. Vérifie le déploiement des fonctions Firebase.";}
-  finally{btn.disabled=false;}
- };
+ if(window.GSMOAdminUsersV75){return window.GSMOAdminUsersV75.render(v);}
+ v.innerHTML="<p class='error'>Le module de gestion des comptes n'est pas encore chargé. Actualisez l'application.</p>";
 }
 function renderProducts(v){v.innerHTML=`<h3>Ajouter un produit / actualiser le stock</h3><div class="row"><div><label>Nom du produit</label><input id="pname" placeholder="Nom"></div><div><label>Catégorie</label><input id="pcat" placeholder="Catégorie"></div></div><div class="row"><div><label>Prix d'achat (CDF)</label><input id="pbuy" type="number" min="0" inputmode="decimal"></div><div><label>Quantité initiale</label><input id="pqty" type="number" min="0" inputmode="decimal"></div></div><button class="btn full" id="addProduct">+ AJOUTER LE PRODUIT</button><div id="productMsg" class="success"></div><h3 style="margin-top:22px">Stock existant</h3><div class="tablewrap"><table><thead><tr><th>Produit</th><th>Catégorie</th><th>Achat CDF</th><th>Qté</th><th>Ajouter quantité</th><th>Action</th></tr></thead><tbody>${products.map((p,i)=>`<tr><td>${esc(p.name)}</td><td>${esc(p.cat)}</td><td>${money(p.buy)}</td><td>${money(p.qty)}</td><td><input style="width:85px;padding:7px" type="number" min="1" id="addq${i}" placeholder="+ Qté"></td><td><button class="btn light" onclick="addQty(${i})">+ Ajouter</button></td></tr>`).join("")||"<tr><td colspan='6'>Aucun produit enregistré.</td></tr>"}</tbody></table></div>`;document.getElementById("addProduct").onclick=()=>{let name=document.getElementById("pname").value.trim(),buy=+document.getElementById("pbuy").value,qty=+document.getElementById("pqty").value;if(!name||buy<0||qty<0||!Number.isFinite(buy)||!Number.isFinite(qty)){document.getElementById("productMsg").textContent="Remplissez correctement le nom, le prix et la quantité.";return}products.push({name,cat:document.getElementById("pcat").value.trim(),buy,qty,opening:qty,lost:0,sold:0,transport:0});save();renderProducts(v)}}
 window.addQty=(i)=>{let q=+document.getElementById("addq"+i).value;if(q<=0)return;products[i].qty=Number(products[i].qty)+q;products[i].opening=Number(products[i].opening)+q;save();show("products")};
@@ -3079,3 +3058,4 @@ window.GSMOComplementaryToolsV65={calculator,calendar,converter};
 <script src="./gsmo-v72-notifications-calls.js?v=72.1" defer></script>
 <script src="./gsmo-v73-stock-profile.js?v=73.2" defer></script>
 <script src="./gsmo-v74-profile-identity.js?v=74.1" defer></script>
+<script src="./gsmo-v75-user-management.js?v=75.1" defer></script>
