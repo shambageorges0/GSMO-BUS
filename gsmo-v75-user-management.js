@@ -105,4 +105,32 @@
  }
  window.GSMOAdminUsersV75={render};
  window.GSMOAdminUsersV78={render};
+ // V78.2 — intégrer la rubrique dans le menu Patron et relier son écran.
+ const previousShow=window.show;
+ window.show=function(section){
+  if(section==='userManagementV78' && window.GSMOCurrentUser?.role==='patron'){
+   const host=document.getElementById('view');
+   if(host){render(host);return;}
+  }
+  if(typeof previousShow==='function')return previousShow.apply(this,arguments);
+ };
+ const previousBuildNav=window.buildNav;
+ window.buildNav=function(){
+  if(typeof previousBuildNav==='function')previousBuildNav.apply(this,arguments);
+  const nav=document.getElementById('nav');
+  if(!nav || window.GSMOCurrentUser?.role!=='patron')return;
+  let button=nav.querySelector('[data-sec="userManagementV78"]');
+  if(!button){
+   button=document.createElement('button');
+   button.type='button';
+   button.dataset.sec='userManagementV78';
+   button.textContent='Gestion des comptes';
+   nav.appendChild(button);
+  }
+  button.onclick=function(event){
+   event.preventDefault();
+   window.show('userManagementV78');
+  };
+ };
+
 })();
