@@ -160,7 +160,7 @@
     button.onclick = event => {
       event.preventDefault();
       showScanner(code => {
-        const list = Array.isArray(window.products) ? window.products : [];
+        const list = typeof products !== 'undefined' && Array.isArray(products) ? products : [];
         const product = list.find(item => String(item.barcode || item.code || item.code_barre || item.codeBarres || '') === String(code));
         const host = $('view');
         if (host) {
