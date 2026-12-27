@@ -301,7 +301,7 @@
   };
   window.GSMOCameraScannerV68=true;
  }
- function currentProducts(){try{return Array.isArray(window.products)?window.products:[];}catch(_){return[];}}
+ function currentProducts(){try{return typeof products!=='undefined'&&Array.isArray(products)?products:[];}catch(_){return[];}}
  async function findProduct(code){
   const client=window.GSMOSupabase;
   if(!client)throw new Error('Connexion au catalogue indisponible. Reconnectez-vous puis réessayez.');
