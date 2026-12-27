@@ -63,7 +63,7 @@ const GSMO_SUPABASE_KEY="sb_publishable_hz2KrMEyXpxBX0h1nQQ8mA_aRGdDsh9";
 window.GSMOSupabase=window.supabase?.createClient
  ? window.supabase.createClient(GSMO_SUPABASE_URL,GSMO_SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})
  : null;
-let gsmoSupabaseSaveTimer=null,gsmoSupabaseSaving=false,gsmoProductChannel=null;
+let gsmoSupabaseSaveTimer=null,gsmoSupabaseSaving=false,gsmoProductChannel=null,gsmoProductPhotoChannel=null;
 function gsmoSetCloudStatus(message,isOk=true){const el=document.getElementById('gsmoCloudSyncStatus');if(el)el.textContent=message;}
 function gsmoProductFromRow(r){return {id:r.id,name:r.nom||'',cat:'',buy:Number(r.prix_achat||0),sell:Number(r.prix_vente||0),qty:Number(r.quantite||0),opening:Number(r.quantite||0),lost:0,sold:0,transport:0,taux_benefice:Number(r.taux_benefice||0),taux_perte:Number(r.taux_perte||0),taux_ecoulement:Number(r.taux_ecoulement||0),codeQr:r.code_qr||'',codeBarres:r.code_barres||'',photoUrl:r.photo_url||''};}
 async function gsmoLoadSupabaseProducts(){
@@ -394,10 +394,11 @@ function renderProducts(v){
  <input id="gsmoPhotoGalleryInput" type="file" accept="image/*" style="display:none">
  <input id="gsmoPhotoCameraInput" type="file" accept="image/*" capture="environment" style="display:none">
  <div id="gsmoPhotoPreview" class="muted" style="margin-top:10px">Aucune photo sélectionnée.</div>
+ <button type="button" class="btn full" id="gsmoSavePhoto" disabled style="margin-top:10px">💾 ENREGISTRER LA PHOTO</button>
  <div id="gsmoPhotoStatus" role="status" style="margin-top:8px"></div>
  </section>
 
- <h3 style="margin-top:22px">Stock existant</h3><div class="tablewrap"><table><thead><tr><th>Produit</th><th>Catégorie</th><th>Achat CDF</th><th>Qté</th><th>Ajouter quantité</th><th>Action</th></tr></thead><tbody>${products.map((p,i)=>`<tr><td>${esc(p.name)}</td><td>${esc(p.cat)}</td><td>${money(p.buy)}</td><td>${money(p.qty)}</td><td><input style="width:85px;padding:7px" type="number" min="1" id="addq${i}" placeholder="+ Qté"></td><td><button class="btn light" onclick="addQty(${i})">+ Ajouter</button></td></tr>`).join("")||"<tr><td colspan='6'>Aucun produit enregistré.</td></tr>"}</tbody></table></div>
+ <h3 style="margin-top:22px">Stock existant</h3><div class="tablewrap"><table id="gsmoStockTable"><thead><tr><th>Photo</th><th>Produit</th><th>Catégorie</th><th>Achat CDF</th><th>Qté</th><th>Ajouter quantité</th><th>Action</th></tr></thead><tbody>${products.map((p,i)=>`<tr><td>${p.photoUrl?`<img src="${esc(p.photoUrl)}" alt="Photo ${esc(p.name)}" style="width:54px;height:54px;object-fit:cover;border-radius:8px">`:"—"}</td><td>${esc(p.name)}</td><td>${esc(p.cat)}</td><td>${money(p.buy)}</td><td>${money(p.qty)}</td><td><input style="width:85px;padding:7px" type="number" min="1" id="addq${i}" placeholder="+ Qté"></td><td><button class="btn light" onclick="addQty(${i})">+ Ajouter</button></td></tr>`).join("")||"<tr><td colspan='7'>Aucun produit enregistré.</td></tr>"}</tbody></table></div>
 `;
  document.getElementById("addProduct").onclick=()=>{
   let name=document.getElementById("pname").value.trim(),buy=+document.getElementById("pbuy").value,qty=+document.getElementById("pqty").value;
@@ -407,18 +408,20 @@ function renderProducts(v){
  };
  const choose=document.getElementById("gsmoChoosePhoto"),take=document.getElementById("gsmoTakePhoto");
  const gallery=document.getElementById("gsmoPhotoGalleryInput"),camera=document.getElementById("gsmoPhotoCameraInput");
- const preview=document.getElementById("gsmoPhotoPreview"),status=document.getElementById("gsmoPhotoStatus");
+ const preview=document.getElementById("gsmoPhotoPreview"),status=document.getElementById("gsmoPhotoStatus"),savePhoto=document.getElementById("gsmoSavePhoto");
+ let selectedPhotoFile=null;
  choose.onclick=()=>gallery.click();take.onclick=()=>camera.click();
  const showPicked=(file)=>{
   if(!file)return;
   if(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type||"")){status.textContent="Format non accepté. Choisissez une image JPG, PNG ou WEBP.";return}
   if(file.size>5*1024*1024){status.textContent="La photo dépasse 5 Mo. Choisissez une image plus légère.";return}
+  selectedPhotoFile=file;savePhoto.disabled=false;
   preview.innerHTML='<img src="'+URL.createObjectURL(file)+'" alt="Aperçu de la photo" style="width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid #94a3b8"><p>'+esc(file.name)+'</p>';
-  status.textContent="Photo sélectionnée. Enregistrement en cours…";
-  uploadSelected(file);
+  status.textContent="Photo sélectionnée. Appuyez sur ENREGISTRER LA PHOTO pour la sauvegarder.";
  };
  gallery.onchange=()=>{const file=gallery.files&&gallery.files[0];if(file)showPicked(file);gallery.value="";};
  camera.onchange=()=>{const file=camera.files&&camera.files[0];if(file)showPicked(file);camera.value="";};
+ savePhoto.onclick=()=>{if(!selectedPhotoFile){status.textContent="Choisissez d’abord une photo.";return}uploadSelected(selectedPhotoFile);};
  async function uploadSelected(file){
   const index=document.getElementById("gsmoPhotoProduct").value;
   if(index===""){status.textContent="Sélectionnez d'abord le produit concerné.";return}
@@ -442,12 +445,13 @@ function renderProducts(v){
    const photoUrl=urlData&&urlData.publicUrl;if(!photoUrl)throw new Error("URL de la photo introuvable.");
    const {error:updateError}=await GSMOSupabase.from("products").update({photo_url:photoUrl}).eq("id",product.id);
    if(updateError)throw updateError;
-   product.photoUrl=photoUrl;save();
+   product.photoUrl=photoUrl;save();selectedPhotoFile=null;savePhoto.disabled=true;
    preview.innerHTML='<img src="'+esc(photoUrl)+'" alt="Photo enregistrée" style="width:120px;height:120px;object-fit:cover;border-radius:10px">';
-   status.textContent="Photo enregistrée avec succès et synchronisée sur les téléphones.";
+   status.textContent="Photo enregistrée. Elle est maintenant visible dans le stock et le catalogue partagé.";
    const opt=document.querySelector('#gsmoPhotoProduct option[value="'+index+'"]');if(opt&&!opt.textContent.includes("photo déjà enregistrée"))opt.textContent+=" — photo déjà enregistrée";
+   const stockRow=document.querySelectorAll("#gsmoStockTable tbody tr")[Number(index)];if(stockRow&&stockRow.cells[0])stockRow.cells[0].innerHTML='<img src="'+esc(photoUrl)+'" alt="Photo de '+esc(product.name)+'" style="width:54px;height:54px;object-fit:cover;border-radius:8px">';
   }catch(e){status.textContent="Photo non enregistrée : "+(e.message||e);}
-  finally{choose.disabled=take.disabled=false;}
+  finally{choose.disabled=take.disabled=false;savePhoto.disabled=!selectedPhotoFile;}
  }
 }
 window.addQty=(i)=>{let q=+document.getElementById("addq"+i).value;if(q<=0)return;products[i].qty=Number(products[i].qty)+q;products[i].opening=Number(products[i].opening)+q;save();show("products")};
@@ -2293,7 +2297,7 @@ show=function(s){
    try{
      const {client}=ensureClient();
      const {data,error}=await client.from('products')
-       .select('id,nom,prix_vente,quantite,code_qr,code_barres')
+       .select('id,nom,prix_vente,quantite,code_qr,code_barres,photo_url')
        .gt('quantite',0).order('nom',{ascending:true}).limit(500);
      if(error)throw error;
      catalogCache=(data||[]).filter(p=>n(p.quantite)>0);
