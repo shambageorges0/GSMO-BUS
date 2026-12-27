@@ -554,7 +554,7 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
     const items=role==="patron"
       ?[["dashboard","Accueil"],["products","Stock / Produits"],["prices","Paramètres prix"],["salesAdmin","Ventes"],["ordersAdmin","Commandes"],["teamAttendance","Présences"],["reportsAdmin","Rapports vendeurs"],["budget","Budget"],["backup","Sauvegarde"]]
       :role==="vendeur"
-      ?[["dashboard","Accueil"],["newSale","Nouvelle vente"],["attendance","Présence"],["mySales","Mes ventes"],["dailyReport","Rapport du jour"]]
+      ?[["dashboard","Accueil"],["newSale","Nouvelle vente"],["catalogPhotos","Stock / Photos"],["attendance","Présence"],["mySales","Mes ventes"],["dailyReport","Rapport du jour"]]
       :role==="client"
       ?[["dashboard","Accueil"],["catalog","Catalogue"],["myOrders","Mes commandes"]]
       :[["dashboard","Accueil"]];
@@ -1020,6 +1020,19 @@ function stockEntry(el){
  if(form&&!el.querySelector("#g9NewCode")){let label=document.createElement("label");label.textContent="Code QR / code-barres (facultatif)";let input=document.createElement("input");input.id="g9NewCode";input.placeholder="Saisir ou scanner avec lecteur externe";form.appendChild(label);form.appendChild(input)}
  const add=document.getElementById("addProduct");if(add){add.addEventListener("click",()=>{setTimeout(()=>{let p=products[products.length-1];if(p){p.code=document.getElementById("g9NewCode")?.value.trim()||"";save()}},0)})}
 }
+async function renderSharedStockPhotos(el){
+ const sb=window.GSMOSupabase;
+ el.innerHTML='<h3>Stock et photos des produits</h3><p class="notice">Chargement des produits…</p>';
+ if(!sb){el.innerHTML='<p class="error">Connexion Supabase indisponible.</p>';return;}
+ async function load(){
+  const {data,error}=await sb.from("products").select("id,nom,prix_vente,quantite,photo_url").order("nom",{ascending:true}).limit(500);
+  if(error)throw error;
+  const rows=data||[];
+  el.innerHTML='<h3>Stock et photos des produits</h3><p class="muted">Catalogue consultable en lecture seule. Les photos sont synchronisées depuis le compte Patron.</p><button type="button" class="btn light" id="gsmoSharedStockRefresh">ACTUALISER</button><div id="gsmoSharedStockRows">'+(rows.map(p=>'<article class="g9card" style="display:flex;gap:12px;align-items:center;margin:10px 0;padding:10px">'+(p.photo_url?'<img src="'+esc(p.photo_url)+'" alt="Photo de '+esc(p.nom)+'" style="width:88px;height:88px;object-fit:cover;border-radius:10px">' : '<div style="width:88px;height:88px;display:grid;place-items:center;background:#eef2f7;border-radius:10px">📦</div>')+'<div><b>'+esc(p.nom)+'</b><p>Stock : '+money(p.quantite)+'</p><p>Prix de vente : '+money(p.prix_vente)+' CDF</p></div></article>').join('')||'<p>Aucun produit enregistré.</p>')+'</div>';
+  el.querySelector("#gsmoSharedStockRefresh").onclick=()=>load().catch(e=>{el.querySelector("#gsmoSharedStockRows").textContent=e.message});
+ }
+ try{await load();}catch(e){el.innerHTML='<h3>Stock et photos des produits</h3><p class="error">Chargement impossible : '+esc(e.message)+'</p>';}
+}
 async function centralCashScreen(el){
  const sb=window.GSMOSupabase, me=window.GSMOCurrentUser;
  if(!sb||!me||me.role!=='patron'){
@@ -1092,10 +1105,10 @@ buildNav=function(){
  let items=role==="patron"
  ?[["dashboard","Tableau de bord"],["newSale","Enregistrer une vente"],["products","Stock / Produits"],["productPhotos","📷 Photos produits"],["codes","Codes QR / barres"],["salesAdmin","Ventes"],["ordersAdmin","Commandes"],["teamAttendance","Présences"],["reportsAdmin","Rapports vendeurs"],["cash","Caisse"],["centralCash","Caisse centrale"],["salary","Paiement salaires"],["formulas","Formules"],["associateSettings","Espace Associé"],["budget","Budget"],["search","Recherche"],["meeting","Réunion"],["voice","Message vocal"],["social","Appels / Réseaux"]]
  :role==="vendeur"
- ?[["dashboard","Accueil"],["newSale","Nouvelle vente"],["attendance","Présence"],["mySales","Mes ventes"],["dailyReport","Rapport du jour"],["search","Recherche"],["meeting","Réunion"],["voice","Message vocal"],["social","Appels / Réseaux"]]
+ ?[["dashboard","Accueil"],["newSale","Nouvelle vente"],["catalogPhotos","Stock / Photos"],["attendance","Présence"],["mySales","Mes ventes"],["dailyReport","Rapport du jour"],["search","Recherche"],["meeting","Réunion"],["voice","Message vocal"],["social","Appels / Réseaux"]]
  :role==="client"
  ?[["dashboard","Accueil"],["catalog","Catalogue"],["myOrders","Mes commandes"],["search","Recherche"],["meeting","Réunion"],["voice","Message vocal"],["social","Appels / Réseaux"]]
- :[["dashboard","Espace Associé"],["search","Recherche"]];
+ :[["dashboard","Espace Associé"],["catalogPhotos","Stock / Photos"],["search","Recherche"]];
  document.getElementById("nav").innerHTML=items.map(x=>`<button data-sec="${x[0]}">${x[1]}</button>`).join("");
  document.querySelectorAll("#nav [data-sec]").forEach(b=>b.onclick=()=>show(b.dataset.sec));
 };
@@ -1117,6 +1130,7 @@ show=function(s){
  if(s==="voice"){voiceScreen(el);return}
  if(s==="social"){social(el);return}
  if(s==="products"&&role==="patron"){stockEntry(el);return}
+ if(s==="catalogPhotos"&&(role==="vendeur"||role==="associe")){renderSharedStockPhotos(el);return}
  if(s==="budget"&&role!=="patron"){el.innerHTML="<h3>Accès refusé</h3>";return}
  oldShow(s);
 };
@@ -2308,7 +2322,7 @@ show=function(s){
        '<div id="v43CatalogMessage" class="success">'+catalogCache.length+' produit(s) disponible(s).</div>'+
        '<div id="v43CatalogRows">'+(catalogCache.map((p,i)=>(
          '<div class="g9card" style="margin:10px 0;padding:12px;border:1px solid #d9e3ef;border-radius:12px;background:white">'+
-         '<b>'+esc(p.nom)+'</b>'+
+         (p.photo_url?'<img src="'+esc(p.photo_url)+'" alt="Photo de '+esc(p.nom)+'" style="width:100%;max-width:180px;height:140px;object-fit:contain;border-radius:10px;margin-bottom:8px">' : '')+'<b>'+esc(p.nom)+'</b>'+
          '<p>Prix : <b>'+money(p.prix_vente)+' CDF</b> · Stock disponible : '+money(p.quantite)+'</p>'+
          '<label for="v43qty'+i+'">Quantité</label>'+
          '<input id="v43qty'+i+'" type="number" min="0.01" step="0.01" max="'+n(p.quantite)+'" value="1" inputmode="decimal">'+
