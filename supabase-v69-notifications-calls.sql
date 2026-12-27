@@ -1,5 +1,5 @@
--- GSMO/BUS V69 — tables et droits pour appels + notifications
--- À exécuter une seule fois dans Supabase > SQL Editor.
+-- GSMO/BUS V69 — notifications et signalisation des appels
+-- Exécuter ce bloc une seule fois dans Supabase > SQL Editor.
 begin;
 alter table public.notifications
   add column if not exists type text,
@@ -40,36 +40,61 @@ declare
  titre text;
  contenu text;
  lien text;
+ only_patron boolean:=false;
 begin
- actor:=nullif(coalesce(j->>'vendeur_id',j->>'user_id',j->>'created_by',j->>'client_id'), '')::uuid;
+ begin
+  actor:=nullif(coalesce(j->>'vendeur_id',j->>'user_id',j->>'created_by',j->>'client_id',j->>'user_id'), '')::uuid;
+ exception when others then actor:=null;
+ end;
  if tg_table_name='sales' then
-   titre:='Nouvelle vente'; contenu:='Une vente vient d’être enregistrée.'; lien:='sales';
+  titre:='Nouvelle vente'; contenu:='Une vente vient d’être enregistrée.'; lien:='sales';
  elsif tg_table_name='attendance' then
-   titre:='Pointage mis à jour'; contenu:='Une présence vient d’être enregistrée ou modifiée.'; lien:='attendance';
+  titre:='Pointage mis à jour'; contenu:='Une présence vient d’être enregistrée ou modifiée.'; lien:='attendance';
  elsif tg_table_name='orders' then
-   titre:='Commande mise à jour'; contenu:='Une commande client vient d’être enregistrée ou modifiée.'; lien:='orders';
+  titre:='Commande mise à jour'; contenu:='Une commande client vient d’être enregistrée ou modifiée.'; lien:='orders';
+ elsif tg_table_name='stock_movements' or tg_table_name='mouvements_stock' then
+  titre:='Mouvement de stock'; contenu:='Une entrée, sortie ou correction de stock vient d’être enregistrée.'; lien:='stock';
+ elsif tg_table_name='expenses' or tg_table_name='cash_movements' or tg_table_name='mouvements_caisse' or tg_table_name='salary_payments' or tg_table_name='paiements_salaires' then
+  only_patron:=true;
+  titre:=case when tg_table_name in ('salary_payments','paiements_salaires') then 'Paiement de salaire' else 'Mouvement financier' end;
+  contenu:='Une opération financière vient d’être enregistrée.'; lien:='';
  else return new;
  end if;
  for rec in
-   select p.id,p.role from public.profiles p
-   where lower(coalesce(p.role,''))='patron'
-      or (actor is not null and p.id=actor)
-      or (tg_table_name='orders' and actor is not null and p.id=actor)
+  select p.id,p.role from public.profiles p
+  where lower(coalesce(p.role,''))='patron'
+     or (not only_patron and actor is not null and p.id=actor)
  loop
-   if rec.id is not null then
-     insert into public.notifications(user_id,titre,contenu,lu,created_at,type,lien,actor_id)
-     values(rec.id,titre,contenu,false,now(),tg_table_name,lien,actor);
-   end if;
+  if rec.id is not null then
+   insert into public.notifications(user_id,titre,contenu,lu,created_at,type,lien,actor_id)
+   values(rec.id,titre,contenu,false,now(),tg_table_name,nullif(lien,''),actor);
+  end if;
  end loop;
  return new;
 exception when others then
  raise warning 'GSMO V69 notification trigger: %',sqlerrm;
  return new;
 end $$;
-drop trigger if exists gsmo_v69_sales_notify on public.sales;
-create trigger gsmo_v69_sales_notify after insert on public.sales for each row execute function public.gsmo_v69_notify_event();
-drop trigger if exists gsmo_v69_attendance_notify on public.attendance;
-create trigger gsmo_v69_attendance_notify after insert or update on public.attendance for each row execute function public.gsmo_v69_notify_event();
-drop trigger if exists gsmo_v69_orders_notify on public.orders;
-create trigger gsmo_v69_orders_notify after insert or update on public.orders for each row execute function public.gsmo_v69_notify_event();
+do $$
+declare t text;
+begin
+ foreach t in array array['sales','attendance','orders','stock_movements','mouvements_stock','expenses','cash_movements','mouvements_caisse','salary_payments','paiements_salaires'] loop
+  if to_regclass('public.'||t) is not null then
+   execute format('drop trigger if exists gsmo_v69_notify on public.%I',t);
+   execute format('create trigger gsmo_v69_notify after insert or update on public.%I for each row execute function public.gsmo_v69_notify_event()',t);
+  end if;
+ end loop;
+end $$;
+do $$
+begin
+ alter publication supabase_realtime add table public.notifications;
+exception when duplicate_object then null;
+when undefined_object then raise notice 'Publication supabase_realtime non disponible; activez Realtime manuellement.';
+end $$;
+do $$
+begin
+ alter publication supabase_realtime add table public.gsmo_call_signals;
+exception when duplicate_object then null;
+when undefined_object then raise notice 'Publication supabase_realtime non disponible; activez Realtime manuellement.';
+end $$;
 commit;
