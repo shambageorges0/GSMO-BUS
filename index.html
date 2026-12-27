@@ -1831,6 +1831,7 @@ show=function(s){
    stop();
    el.insertAdjacentHTML('beforeend',`<div id="v34ScanBox" class="g9card">
      <h3>Scanner QR / code-barres</h3>
+     <button type="button" class="btn primary" id="v34StartCamera" style="display:block!important;visibility:visible!important;width:100%;min-height:48px;margin:10px 0">📷 ACTIVER LA CAMÉRA</button>
      <video id="v34Video" playsinline autoplay muted
        style="display:block;width:100%;min-height:220px;max-height:360px;object-fit:contain;background:#111;border-radius:12px"></video>
      <p id="v34ScanMsg" role="status">Demande d’accès à la caméra…</p>
@@ -1845,6 +1846,7 @@ show=function(s){
    const msg=$('v34ScanMsg'), video=$('v34Video');
    const manual=()=>{const value=$('v34ManualCode')?.value.trim();if(!value){alert('Saisissez un code produit.');return}stop();onCode(value)};
    $('v34UseManual').onclick=manual;
+   $('v34StartCamera').onclick=()=>scanner(onCode);
    $('v34ManualCode').addEventListener('keydown',e=>{if(e.key==='Enter')manual()});
    $('v34StopScan').onclick=stop;
    const loadZXing=()=>new Promise((resolve,reject)=>{
