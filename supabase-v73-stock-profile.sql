@@ -31,7 +31,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $gsmo_v73$
 declare
   should_alert boolean := false;
   alert_title text;
@@ -69,7 +69,7 @@ begin
 
   return new;
 end;
-$;
+$gsmo_v73$;
 
 drop trigger if exists gsmo_stock_threshold_notification_v73 on public.products;
 create trigger gsmo_stock_threshold_notification_v73
