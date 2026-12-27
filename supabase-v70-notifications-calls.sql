@@ -44,6 +44,16 @@ exception when others then raise warning 'GSMO V70 message notification: %',sqle
 end $$;
 drop trigger if exists gsmo_v70_message_notify on public.gsmo_messages;
 create trigger gsmo_v70_message_notify after insert on public.gsmo_messages for each row execute function public.gsmo_v70_message_notification();
+create table if not exists public.gsmo_call_signals (
+ id uuid primary key default gen_random_uuid(),
+ call_id uuid,
+ from_user uuid not null references auth.users(id) on delete cascade,
+ to_user uuid not null references auth.users(id) on delete cascade,
+ kind text not null check (kind in ('offer','answer','ice','hangup')),
+ payload jsonb not null default '{}'::jsonb,
+ created_at timestamptz not null default now()
+);
+create index if not exists gsmo_v70_call_signals_to on public.gsmo_call_signals(to_user,created_at desc);
 alter table public.gsmo_call_signals enable row level security;
 drop policy if exists gsmo_v70_signal_select on public.gsmo_call_signals;
 create policy gsmo_v70_signal_select on public.gsmo_call_signals for select to authenticated using(auth.uid()=from_user or auth.uid()=to_user);
