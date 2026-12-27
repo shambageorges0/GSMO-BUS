@@ -601,6 +601,7 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 
 
 
+<script src="./gsmo-v73-stock-profile.js?v=73.1" defer></script>
 </body></html>`;
     w.document.open();w.document.write(html);w.document.close();
     setTimeout(()=>{try{w.focus();w.print()}catch(e){}},400);
@@ -2803,7 +2804,7 @@ show=function(s){
 /* V64 — mise en cache de l’interface pour permettre son rechargement hors connexion. */
 (function(){
  if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./gsmo-sw-v64.js').catch(e=>console.warn('GSMO cache hors connexion non installé :',e)));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./gsmo-sw-v73.js?v=73.1').catch(e=>console.warn('GSMO cache hors connexion non installé :',e)));
  }
 })();
 </script>
@@ -3073,21 +3074,6 @@ window.GSMOComplementaryToolsV65={calculator,calendar,converter};
 })();
 </script>
 
-<script>
-/* V66 — retire les anciens caches applicatifs qui peuvent masquer le scanner actualisé. */
-(function(){
- if(!('serviceWorker' in navigator)) return;
- window.addEventListener('load', async function(){
-  try {
-   const registrations = await navigator.serviceWorker.getRegistrations();
-   await Promise.all(registrations.map(reg => reg.unregister()));
-   if(window.caches && caches.keys){
-    const keys = await caches.keys();
-    await Promise.all(keys.filter(k => /^gsmo-bus-/i.test(k)).map(k => caches.delete(k)));
-   }
-  } catch(e){ console.warn('GSMO V66 cache refresh:', e); }
- });
-})();
-</script>
+<!-- V73 : ne plus désactiver le cache hors connexion -->
 <script src="./gsmo-camera-v65.js?v=66.1" defer></script>
 <script src="./gsmo-v72-notifications-calls.js?v=72.1" defer></script>
