@@ -24,6 +24,59 @@ with check (bucket_id='gsmo-avatars' and (storage.foldername(name))[1]=auth.uid(
 drop policy if exists gsmo_avatars_delete_own_v73 on storage.objects;
 create policy gsmo_avatars_delete_own_v73 on storage.objects for delete to authenticated
 using (bucket_id='gsmo-avatars' and (storage.foldername(name))[1]=auth.uid()::text);
+
+-- Alerte persistante lorsqu'un produit est épuisé ou atteint son seuil
+create or replace function public.gsmo_notify_stock_threshold_v73()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  should_alert boolean := false;
+  alert_title text;
+  alert_body text;
+begin
+  if tg_op = 'INSERT' then
+    should_alert := (coalesce(new.quantite,0) <= 0)
+      or (coalesce(new.stock_minimum,0) > 0 and coalesce(new.quantite,0) <= new.stock_minimum);
+  else
+    should_alert := (
+      coalesce(old.quantite,0) > 0 and coalesce(new.quantite,0) <= 0
+    ) or (
+      coalesce(new.stock_minimum,0) > 0
+      and coalesce(old.quantite,0) > coalesce(old.stock_minimum,0)
+      and coalesce(new.quantite,0) <= new.stock_minimum
+    );
+  end if;
+
+  if should_alert then
+    if coalesce(new.quantite,0) <= 0 then
+      alert_title := 'Stock épuisé';
+      alert_body := 'Le stock de ' || coalesce(new.nom,'un produit') || ' est épuisé.';
+    else
+      alert_title := 'Stock faible';
+      alert_body := 'Le stock de ' || coalesce(new.nom,'un produit')
+        || ' a atteint le seuil minimum (' || new.stock_minimum
+        || '). Quantité restante : ' || new.quantite || '.';
+    end if;
+
+    insert into public.notifications (user_id, titre, contenu, lu)
+    select p.id, alert_title, alert_body, false
+    from public.profiles p
+    where lower(trim(coalesce(p.role,''))) = 'patron';
+  end if;
+
+  return new;
+end;
+$;
+
+drop trigger if exists gsmo_stock_threshold_notification_v73 on public.products;
+create trigger gsmo_stock_threshold_notification_v73
+after insert or update of quantite, stock_minimum
+on public.products
+for each row execute function public.gsmo_notify_stock_threshold_v73();
+
 commit;
 select table_name,column_name,data_type from information_schema.columns
 where table_schema='public' and ((table_name='products' and column_name='stock_minimum') or (table_name='profiles' and column_name='photo_url'))
