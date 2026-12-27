@@ -375,7 +375,79 @@ async function renderAccounts(v){
  if(window.GSMOAdminUsersV75){return window.GSMOAdminUsersV75.render(v);}
  v.innerHTML="<p class='error'>Le module de gestion des comptes n'est pas encore chargé. Actualisez l'application.</p>";
 }
-function renderProducts(v){v.innerHTML=`<h3>Ajouter un produit / actualiser le stock</h3><div class="row"><div><label>Nom du produit</label><input id="pname" placeholder="Nom"></div><div><label>Catégorie</label><input id="pcat" placeholder="Catégorie"></div></div><div class="row"><div><label>Prix d'achat (CDF)</label><input id="pbuy" type="number" min="0" inputmode="decimal"></div><div><label>Quantité initiale</label><input id="pqty" type="number" min="0" inputmode="decimal"></div></div><button class="btn full" id="addProduct">+ AJOUTER LE PRODUIT</button><div id="productMsg" class="success"></div><h3 style="margin-top:22px">Stock existant</h3><div class="tablewrap"><table><thead><tr><th>Produit</th><th>Catégorie</th><th>Achat CDF</th><th>Qté</th><th>Ajouter quantité</th><th>Action</th></tr></thead><tbody>${products.map((p,i)=>`<tr><td>${esc(p.name)}</td><td>${esc(p.cat)}</td><td>${money(p.buy)}</td><td>${money(p.qty)}</td><td><input style="width:85px;padding:7px" type="number" min="1" id="addq${i}" placeholder="+ Qté"></td><td><button class="btn light" onclick="addQty(${i})">+ Ajouter</button></td></tr>`).join("")||"<tr><td colspan='6'>Aucun produit enregistré.</td></tr>"}</tbody></table></div>`;document.getElementById("addProduct").onclick=()=>{let name=document.getElementById("pname").value.trim(),buy=+document.getElementById("pbuy").value,qty=+document.getElementById("pqty").value;if(!name||buy<0||qty<0||!Number.isFinite(buy)||!Number.isFinite(qty)){document.getElementById("productMsg").textContent="Remplissez correctement le nom, le prix et la quantité.";return}products.push({name,cat:document.getElementById("pcat").value.trim(),buy,qty,opening:qty,lost:0,sold:0,transport:0});save();renderProducts(v)}}
+function renderProducts(v){
+ v.innerHTML=`<h3>Ajouter un produit / actualiser le stock</h3>
+ <div class="row"><div><label>Nom du produit</label><input id="pname" placeholder="Nom"></div><div><label>Catégorie</label><input id="pcat" placeholder="Catégorie"></div></div>
+ <div class="row"><div><label>Prix d'achat (CDF)</label><input id="pbuy" type="number" min="0" inputmode="decimal"></div><div><label>Quantité initiale</label><input id="pqty" type="number" min="0" inputmode="decimal"></div></div>
+ <button class="btn full" id="addProduct">+ AJOUTER LE PRODUIT</button><div id="productMsg" class="success"></div>
+ <h3 style="margin-top:22px">Stock existant</h3><div class="tablewrap"><table><thead><tr><th>Produit</th><th>Catégorie</th><th>Achat CDF</th><th>Qté</th><th>Ajouter quantité</th><th>Action</th></tr></thead><tbody>${products.map((p,i)=>`<tr><td>${esc(p.name)}</td><td>${esc(p.cat)}</td><td>${money(p.buy)}</td><td>${money(p.qty)}</td><td><input style="width:85px;padding:7px" type="number" min="1" id="addq${i}" placeholder="+ Qté"></td><td><button class="btn light" onclick="addQty(${i})">+ Ajouter</button></td></tr>`).join("")||"<tr><td colspan='6'>Aucun produit enregistré.</td></tr>"}</tbody></table></div>
+ <section style="margin-top:18px;padding:14px;border:2px solid #0891b2;border-radius:12px;background:#f0f9ff">
+ <h3 style="margin-top:0">📷 Ajouter / modifier la photo d'un produit</h3>
+ <p class="muted">Choisissez d'abord le produit, puis ouvrez la galerie ou prenez une photo avec la caméra.</p>
+ <label for="gsmoPhotoProduct">Produit concerné</label>
+ <select id="gsmoPhotoProduct" style="width:100%;padding:11px;border:1px solid #94a3b8;border-radius:8px">
+ <option value="">— Sélectionner un produit —</option>${products.map((p,i)=>`<option value="${i}">${esc(p.name)}${p.photoUrl?' — photo déjà enregistrée':''}</option>`).join("")}
+ </select>
+ <div class="row" style="margin-top:10px">
+ <button type="button" class="btn light" id="gsmoChoosePhoto">🖼️ CHOISIR DANS LA GALERIE</button>
+ <button type="button" class="btn light" id="gsmoTakePhoto">📸 PRENDRE UNE PHOTO</button>
+ </div>
+ <input id="gsmoPhotoGalleryInput" type="file" accept="image/*" style="display:none">
+ <input id="gsmoPhotoCameraInput" type="file" accept="image/*" capture="environment" style="display:none">
+ <div id="gsmoPhotoPreview" class="muted" style="margin-top:10px">Aucune photo sélectionnée.</div>
+ <div id="gsmoPhotoStatus" role="status" style="margin-top:8px"></div>
+ </section>`;
+ document.getElementById("addProduct").onclick=()=>{
+  let name=document.getElementById("pname").value.trim(),buy=+document.getElementById("pbuy").value,qty=+document.getElementById("pqty").value;
+  if(!name||buy<0||qty<0||!Number.isFinite(buy)||!Number.isFinite(qty)){document.getElementById("productMsg").textContent="Remplissez correctement le nom, le prix et la quantité.";return}
+  products.push({name,cat:document.getElementById("pcat").value.trim(),buy,qty,opening:qty,lost:0,sold:0,transport:0,photoUrl:""});
+  save();renderProducts(v);
+ };
+ const choose=document.getElementById("gsmoChoosePhoto"),take=document.getElementById("gsmoTakePhoto");
+ const gallery=document.getElementById("gsmoPhotoGalleryInput"),camera=document.getElementById("gsmoPhotoCameraInput");
+ const preview=document.getElementById("gsmoPhotoPreview"),status=document.getElementById("gsmoPhotoStatus");
+ choose.onclick=()=>gallery.click();take.onclick=()=>camera.click();
+ const showPicked=(file)=>{
+  if(!file)return;
+  if(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type||"")){status.textContent="Format non accepté. Choisissez une image JPG, PNG ou WEBP.";return}
+  if(file.size>5*1024*1024){status.textContent="La photo dépasse 5 Mo. Choisissez une image plus légère.";return}
+  preview.innerHTML='<img src="'+URL.createObjectURL(file)+'" alt="Aperçu de la photo" style="width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid #94a3b8"><p>'+esc(file.name)+'</p>';
+  status.textContent="Photo sélectionnée. Enregistrement en cours…";
+  uploadSelected(file);
+ };
+ gallery.onchange=()=>{const file=gallery.files&&gallery.files[0];if(file)showPicked(file);gallery.value="";};
+ camera.onchange=()=>{const file=camera.files&&camera.files[0];if(file)showPicked(file);camera.value="";};
+ async function uploadSelected(file){
+  const index=document.getElementById("gsmoPhotoProduct").value;
+  if(index===""){status.textContent="Sélectionnez d'abord le produit concerné.";return}
+  const product=products[Number(index)];
+  choose.disabled=take.disabled=true;
+  try{
+   if(!window.GSMOSupabase)throw new Error("Connexion Supabase indisponible.");
+   const {data:authData,error:authError}=await GSMOSupabase.auth.getUser();
+   if(authError)throw authError;
+   if(!authData||!authData.user)throw new Error("Session expirée. Reconnectez-vous comme Patron.");
+   const {data:profile,error:profileError}=await GSMOSupabase.from("profiles").select("role").eq("id",authData.user.id).maybeSingle();
+   if(profileError)throw profileError;
+   if(String(profile&&profile.role||"").trim().toLowerCase()!=="patron")throw new Error("Seul le Patron peut ajouter ou modifier les photos.");
+   if((!product.id||!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(String(product.id)))&&typeof gsmoSyncSupabaseProducts==="function")await gsmoSyncSupabaseProducts();
+   if(!product.id||!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(String(product.id)))throw new Error("Le produit n'est pas encore synchronisé. Réessayez dans quelques secondes.");
+   const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/heic":"heic","image/heif":"heif"})[file.type]||"jpg";
+   const path=product.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
+   const {error:uploadError}=await GSMOSupabase.storage.from("gsmo-product-photos").upload(path,file,{contentType:file.type,upsert:false});
+   if(uploadError)throw uploadError;
+   const {data:urlData}=GSMOSupabase.storage.from("gsmo-product-photos").getPublicUrl(path);
+   const photoUrl=urlData&&urlData.publicUrl;if(!photoUrl)throw new Error("URL de la photo introuvable.");
+   const {error:updateError}=await GSMOSupabase.from("products").update({photo_url:photoUrl}).eq("id",product.id);
+   if(updateError)throw updateError;
+   product.photoUrl=photoUrl;save();
+   preview.innerHTML='<img src="'+esc(photoUrl)+'" alt="Photo enregistrée" style="width:120px;height:120px;object-fit:cover;border-radius:10px">';
+   status.textContent="Photo enregistrée avec succès et synchronisée sur les téléphones.";
+   const opt=document.querySelector('#gsmoPhotoProduct option[value="'+index+'"]');if(opt&&!opt.textContent.includes("photo déjà enregistrée"))opt.textContent+=" — photo déjà enregistrée";
+  }catch(e){status.textContent="Photo non enregistrée : "+(e.message||e);}
+  finally{choose.disabled=take.disabled=false;}
+ }
+}
 window.addQty=(i)=>{let q=+document.getElementById("addq"+i).value;if(q<=0)return;products[i].qty=Number(products[i].qty)+q;products[i].opening=Number(products[i].opening)+q;save();show("products")};
 function renderBudget(v){v.innerHTML=`<h3>Budget mensuel</h3><p class="muted">Saisissez les montants réels. Aucun loyer ou frais n'est inventé.</p><label>Loyer global du mois (CDF)</label><input id="rent" type="number" min="0" inputmode="decimal" value="${budget.rent||0}"><label>Total des salaires à payer (CDF)</label><input id="salaries" type="number" min="0" inputmode="decimal" value="${budget.salaries||0}"><h3 style="margin-top:18px">Autres dépenses</h3><div class="row"><div><label>Libellé</label><input id="expname" placeholder="Ex. Électricité"></div><div><label>Montant (CDF)</label><input id="expamount" type="number" min="0" inputmode="decimal"></div></div><button class="btn light full" id="addExpense">+ AJOUTER UNE DÉPENSE</button><div class="tablewrap"><table><thead><tr><th>Dépense</th><th>Montant CDF</th><th></th></tr></thead><tbody>${budget.expenses.map((e,i)=>`<tr><td>${esc(e.name)}</td><td>${money(e.amount)}</td><td><button class="btn danger" onclick="delExpense(${i})">Supprimer</button></td></tr>`).join("")||"<tr><td colspan='3'>Aucune dépense.</td></tr>"}</tbody></table></div><button class="btn full" id="saveBudget">ENREGISTRER LE BUDGET</button><div class="stats" style="margin-top:12px"><div class="stat"><small>Total autres dépenses</small><strong>${money(budget.expenses.reduce((a,e)=>a+Number(e.amount),0))} CDF</strong></div><div class="stat"><small>TOTAL BUDGET</small><strong>${money(totalBudget())} CDF</strong></div><div class="stat"><small>Quantité globale du stock</small><strong>${money(totalQty())}</strong></div><div class="stat"><small>Loyer unitaire par produit</small><strong>${totalQty()?money(budget.rent/totalQty()):"—"} CDF</strong></div></div>`;document.getElementById("addExpense").onclick=()=>{let n=document.getElementById("expname").value.trim(),a=+document.getElementById("expamount").value;if(n&&a>0){budget.expenses.push({name:n,amount:a});save();renderBudget(v)}};document.getElementById("saveBudget").onclick=()=>{budget.rent=Math.max(0,+document.getElementById("rent").value);budget.salaries=Math.max(0,+document.getElementById("salaries").value);save();renderBudget(v)}}
 function totalQty(){return products.reduce((a,p)=>a+Number(p.qty||0),0)}function totalBudget(){return Number(budget.rent)+Number(budget.salaries)+budget.expenses.reduce((a,e)=>a+Number(e.amount),0)}
