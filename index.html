@@ -1831,11 +1831,14 @@ show=function(s){
    stop();
    el.insertAdjacentHTML('beforeend',`<div id="v34ScanBox" class="g9card">
      <h3>Scanner QR / code-barres</h3>
-     <video id="v34Video" playsinline autoplay muted style="width:100%;max-height:300px;background:#111;border-radius:12px"></video>
-     <p id="v34ScanMsg">Préparation de la caméra…</p>
-     <label for="v34ManualCode">Ou saisir le code manuellement</label>
-     <input id="v34ManualCode" type="text" autocomplete="off" placeholder="Entrez le code du produit">
-     <button type="button" class="btn primary" id="v34UseManual">UTILISER CE CODE</button>
+     <video id="v34Video" playsinline autoplay muted
+       style="display:block;width:100%;min-height:220px;max-height:360px;object-fit:contain;background:#111;border-radius:12px"></video>
+     <p id="v34ScanMsg" role="status">Demande d’accès à la caméra…</p>
+     <details id="v34ManualDetails"><summary>Saisie manuelle (solution de secours)</summary>
+       <label for="v34ManualCode">Code du produit</label>
+       <input id="v34ManualCode" type="text" autocomplete="off" inputmode="text" placeholder="Entrez le code du produit">
+       <button type="button" class="btn primary" id="v34UseManual">UTILISER CE CODE</button>
+     </details>
      <button type="button" class="btn danger" id="v34StopScan">FERMER LE SCANNER</button>
    </div>`);
    const msg=$('v34ScanMsg'), video=$('v34Video');
@@ -1843,36 +1846,66 @@ show=function(s){
    $('v34UseManual').onclick=manual;
    $('v34ManualCode').addEventListener('keydown',e=>{if(e.key==='Enter')manual()});
    $('v34StopScan').onclick=stop;
+   const loadZXing=()=>new Promise((resolve,reject)=>{
+     if(window.ZXing?.BrowserMultiFormatReader){resolve(window.ZXing);return}
+     let script=document.getElementById('gsmo-zxing-lib');
+     if(script){script.addEventListener('load',()=>resolve(window.ZXing),{once:true});script.addEventListener('error',()=>reject(new Error('Bibliothèque de lecture indisponible')),{once:true});return}
+     script=document.createElement('script');script.id='gsmo-zxing-lib';
+     script.src='https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';
+     script.onload=()=>window.ZXing?.BrowserMultiFormatReader?resolve(window.ZXing):reject(new Error('Bibliothèque de lecture incompatible'));
+     script.onerror=()=>reject(new Error('Impossible de charger le lecteur QR/code-barres'));
+     document.head.appendChild(script);
+   });
    try{
      if(!window.isSecureContext)throw new Error('La caméra exige une adresse HTTPS.');
-     if(!navigator.mediaDevices?.getUserMedia)throw new Error('La caméra n’est pas disponible dans ce navigateur.');
-     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-     video.srcObject=stream; await video.play();
-     if(!('BarcodeDetector' in window)){
-       msg.textContent='Caméra ouverte, mais lecture automatique non prise en charge. Saisissez le code ci-dessus.';
-       return;
+     if(!navigator.mediaDevices?.getUserMedia)throw new Error('Caméra non accessible. Ouvrez le site dans Chrome ou Safari à jour.');
+     stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+     if(!$('v34Video')){stream.getTracks().forEach(t=>t.stop());stream=null;return}
+     video.srcObject=stream;
+     await video.play();
+     msg.textContent='Caméra active. Présentez le QR code ou le code-barres devant l’objectif.';
+     if('BarcodeDetector' in window){
+       try{
+         const supported=await BarcodeDetector.getSupportedFormats();
+         const formats=['qr_code','ean_13','ean_8','code_128','code_39','upc_a','upc_e','itf'].filter(x=>supported.includes(x));
+         if(formats.length){
+           const detector=new BarcodeDetector({formats});
+           const tick=async()=>{
+             if(scanBusy||!video||video.readyState<2||!$('v34ScanBox'))return;
+             scanBusy=true;
+             try{const codes=await detector.detect(video);if(codes.length&&codes[0].rawValue){const value=codes[0].rawValue;stop();onCode(value)}}
+             catch(e){}
+             finally{scanBusy=false}
+           };
+           scanTimer=setInterval(tick,300);
+           return;
+         }
+       }catch(e){}
      }
-     const formats=['qr_code','ean_13','ean_8','code_128','code_39','upc_a','upc_e','itf'];
-     let detector;
-     try{detector=new BarcodeDetector({formats})}
-     catch(e){msg.textContent='Lecture automatique indisponible sur cet appareil. Saisissez le code ci-dessus.';return}
-     msg.textContent='Placez le QR code ou le code-barres devant la caméra.';
-     const tick=async()=>{
-       if(scanBusy||!video||video.readyState<2)return;
-       scanBusy=true;
-       try{const codes=await detector.detect(video);if(codes.length&&codes[0].rawValue){const value=codes[0].rawValue;stop();onCode(value)}}
-       catch(e){}
-       finally{scanBusy=false}
-     };
-     scanTimer=setInterval(tick,450);
+     // Compatibilité Safari/iPhone et navigateurs sans BarcodeDetector.
+     msg.textContent='Activation de la lecture compatible…';
+     const ZX=await loadZXing();
+     if(!$('v34ScanBox'))return;
+     const reader=new ZX.BrowserMultiFormatReader();
+     window.GSMOActiveZXingReader=reader;
+     reader.decodeFromVideoElement(video,(result,error)=>{
+       if(result?.getText&&$('v34ScanBox')){
+         const value=result.getText();if(value){stop();onCode(value)}
+       }
+     });
+     msg.textContent='Caméra active. Présentez le code devant l’objectif.';
    }catch(e){
-     if(msg)msg.textContent='Caméra indisponible : '+(e.message||'autorisation refusée')+'. Vous pouvez saisir le code manuellement.';
+     if(msg)msg.textContent='Caméra indisponible : '+(e.message||'autorisation refusée')+'. Ouvrez le site en HTTPS et autorisez la caméra. La saisie manuelle reste disponible.';
+     $('v34ManualDetails')?.setAttribute('open','');
    }
  }
  function stop(){
    if(scanTimer)clearInterval(scanTimer);scanTimer=null;scanBusy=false;
+   try{window.GSMOActiveZXingReader?.reset()}catch(e){}
+   window.GSMOActiveZXingReader=null;
    if(stream)stream.getTracks().forEach(track=>track.stop());stream=null;
-   $('v34Video')?.pause();$('v34ScanBox')?.remove();
+   const video=$('v34Video');if(video){video.pause();video.srcObject=null}
+   $('v34ScanBox')?.remove();
  }
  function addProductMedia(target){
    const form=target.querySelector('#pname'); if(!form||target.querySelector('#v34ProductMedia'))return; let photoData=null;
