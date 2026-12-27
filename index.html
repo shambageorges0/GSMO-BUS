@@ -203,7 +203,7 @@ document.getElementById("loginBtn").onclick=async()=>{
 };
 function openApp(){document.getElementById("login").classList.add("hidden");document.getElementById("home").classList.add("hidden");document.getElementById("app").classList.remove("hidden");document.getElementById("rolePill").textContent=roles[role].label;document.getElementById("appTitle").textContent="Espace "+roles[role].label;document.getElementById("appDesc").textContent=roles[role].desc;buildNav();show("dashboard");window.dispatchEvent(new Event("gsmo:session"))}
 document.getElementById("logout").onclick=async()=>{try{if(window.GSMOSupabase)await GSMOSupabase.auth.signOut()}catch(e){}window.GSMOCurrentUser=null;role=null;document.getElementById("app").classList.add("hidden");document.getElementById("home").classList.remove("hidden")};
-function buildNav(){let items=role==="patron"?[["dashboard","Accueil"],["products","Stock / Produits"],["payroll","Gestion de la paie"],["prices","Paramètres prix"],["budget","Budget"],["accounts","Comptes utilisateurs"],["productAlerts","Alertes écoulement & pertes"]]:[["dashboard","Accueil"],["future","Fonctions"]];document.getElementById("nav").innerHTML=items.map(x=>`<button data-sec="${x[0]}">${x[1]}</button>`).join("");document.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>show(b.dataset.sec))}
+function buildNav(){let items=role==="patron"?[["dashboard","Accueil"],["products","Stock / Produits"],["productPhotos","📷 Photos produits"],["payroll","Gestion de la paie"],["prices","Paramètres prix"],["budget","Budget"],["accounts","Comptes utilisateurs"],["productAlerts","Alertes écoulement & pertes"]]:[["dashboard","Accueil"],["future","Fonctions"]];document.getElementById("nav").innerHTML=items.map(x=>`<button data-sec="${x[0]}">${x[1]}</button>`).join("");document.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>show(b.dataset.sec))}
 function show(s){
  section=s;
  let v=document.getElementById("view");
@@ -217,7 +217,7 @@ function show(s){
    return;
  }
 if(s==="dashboard"){v.innerHTML=`<h3>Vue générale</h3><div class="stats"><div class="stat"><small>Produits enregistrés</small><strong>${products.length}</strong></div><div class="stat"><small>Quantité totale en stock</small><strong>${money(products.reduce((a,p)=>a+Number(p.qty||0),0))}</strong></div><div class="stat"><small>Loyer global mensuel</small><strong>${money(budget.rent)} CDF</strong></div><div class="stat"><small>Taux de change</small><strong>${money(settings.rate)} CDF/USD</strong></div></div><div class="notice">La gestion de la paie est connectée à Supabase. Le Patron peut configurer les modes de rémunération, les taux et les ajustements dans « Gestion de la paie ». Les ventes, présences et autres modules conservent leurs fonctions existantes.</div>`}
-if(s==="products")renderProducts(v);
+if(s==="products")renderProducts(v);if(s==="productPhotos"){renderProducts(v);const photoSection=document.getElementById("gsmoPhotoSection");if(photoSection)photoSection.scrollIntoView({behavior:"smooth",block:"start"});else v.scrollTop=0;return;}
 if(s==="productAlerts"&&window.GSMOProductAlertsV76)GSMOProductAlertsV76.render(v);
 if(s==="budget")renderBudget(v);
 if(s==="prices")renderPrices(v);if(s==="accounts")renderAccounts(v);if(s==="payroll")renderPayroll(v)}
@@ -380,7 +380,7 @@ function renderProducts(v){
  <div class="row"><div><label>Nom du produit</label><input id="pname" placeholder="Nom"></div><div><label>Catégorie</label><input id="pcat" placeholder="Catégorie"></div></div>
  <div class="row"><div><label>Prix d'achat (CDF)</label><input id="pbuy" type="number" min="0" inputmode="decimal"></div><div><label>Quantité initiale</label><input id="pqty" type="number" min="0" inputmode="decimal"></div></div>
  <button class="btn full" id="addProduct">+ AJOUTER LE PRODUIT</button><div id="productMsg" class="success"></div>
- <section style="margin-top:18px;padding:14px;border:2px solid #0891b2;border-radius:12px;background:#f0f9ff">
+ <section id="gsmoPhotoSection" style="scroll-margin-top:125px;margin-top:18px;padding:14px;border:2px solid #0891b2;border-radius:12px;background:#f0f9ff">
  <h3 style="margin-top:0">📷 Ajouter / modifier la photo d'un produit</h3>
  <p class="muted">Choisissez d'abord le produit, puis ouvrez la galerie ou prenez une photo avec la caméra.</p>
  <label for="gsmoPhotoProduct">Produit concerné</label>
@@ -656,7 +656,7 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 
 
 <!-- Le module V73 est chargé après les autres modules pour conserver ses menus et écrans. -->
-<script src="./gsmo-v81-product-photos.js?v=81.1" defer></script>
+<!-- V81 retiré : le module n'était pas chargé dans la page principale. Le routage photo est désormais intégré au menu natif. -->
 </body></html>`;
     w.document.open();w.document.write(html);w.document.close();
     setTimeout(()=>{try{w.focus();w.print()}catch(e){}},400);
