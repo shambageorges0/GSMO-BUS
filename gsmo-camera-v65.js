@@ -24,14 +24,9 @@
     if (window.ZXing?.BrowserMultiFormatReader) return Promise.resolve(window.ZXing);
     if (loadingZXing) return loadingZXing;
     loadingZXing = new Promise((resolve, reject) => {
-      let script = $('gsmo-zxing-lib');
-      if (script) {
-        if (window.ZXing?.BrowserMultiFormatReader) return resolve(window.ZXing);
-        script.addEventListener('load', () => resolve(window.ZXing), { once: true });
-        script.addEventListener('error', () => reject(new Error('Lecteur de codes indisponible.')), { once: true });
-        return;
-      }
-      script = document.createElement('script');
+      const previousScript = $('gsmo-zxing-lib');
+      if (previousScript && !window.ZXing?.BrowserMultiFormatReader) previousScript.remove();
+      const script = document.createElement('script');
       script.id = 'gsmo-zxing-lib';
       script.src = 'https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';
       script.onload = () => window.ZXing?.BrowserMultiFormatReader ? resolve(window.ZXing) : reject(new Error('Lecteur de codes incompatible.'));
