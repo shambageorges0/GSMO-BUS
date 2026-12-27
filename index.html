@@ -65,16 +65,16 @@ window.GSMOSupabase=window.supabase?.createClient
  : null;
 let gsmoSupabaseSaveTimer=null,gsmoSupabaseSaving=false,gsmoProductChannel=null;
 function gsmoSetCloudStatus(message,isOk=true){const el=document.getElementById('gsmoCloudSyncStatus');if(el)el.textContent=message;}
-function gsmoProductFromRow(r){return {id:r.id,name:r.nom||'',cat:'',buy:Number(r.prix_achat||0),sell:Number(r.prix_vente||0),qty:Number(r.quantite||0),opening:Number(r.quantite||0),lost:0,sold:0,transport:0,taux_benefice:Number(r.taux_benefice||0),taux_perte:Number(r.taux_perte||0),taux_ecoulement:Number(r.taux_ecoulement||0),codeQr:r.code_qr||'',codeBarres:r.code_barres||''};}
+function gsmoProductFromRow(r){return {id:r.id,name:r.nom||'',cat:'',buy:Number(r.prix_achat||0),sell:Number(r.prix_vente||0),qty:Number(r.quantite||0),opening:Number(r.quantite||0),lost:0,sold:0,transport:0,taux_benefice:Number(r.taux_benefice||0),taux_perte:Number(r.taux_perte||0),taux_ecoulement:Number(r.taux_ecoulement||0),codeQr:r.code_qr||'',codeBarres:r.code_barres||'',photoUrl:r.photo_url||''};}
 async function gsmoLoadSupabaseProducts(){
  if(!window.GSMOSupabase)throw new Error('Le service Supabase ne se charge pas. Vérifiez Internet.');
- const {data,error}=await GSMOSupabase.from('products').select('id,nom,categorie_id,prix_achat,prix_vente,quantite,taux_benefice,taux_perte,taux_ecoulement,code_qr,code_barres').order('created_at',{ascending:true});
+ const {data,error}=await GSMOSupabase.from('products').select('id,nom,categorie_id,prix_achat,prix_vente,quantite,taux_benefice,taux_perte,taux_ecoulement,code_qr,code_barres,photo_url').order('created_at',{ascending:true});
  if(error)throw error;
  products=(data||[]).map(gsmoProductFromRow);write(KEYS.products,products);
  if(!gsmoProductChannel){
   gsmoProductChannel=GSMOSupabase.channel('gsmo-products-live').on('postgres_changes',{event:'*',schema:'public',table:'products'},async()=>{
    if(gsmoSupabaseSaving||!window.GSMOCurrentUser)return;
-   try{const {data,error}=await GSMOSupabase.from('products').select('id,nom,categorie_id,prix_achat,prix_vente,quantite,taux_benefice,taux_perte,taux_ecoulement,code_qr,code_barres').order('created_at',{ascending:true});if(!error){products=(data||[]).map(gsmoProductFromRow);write(KEYS.products,products);if(role==='patron'&&section==='products')show('products');}}
+   try{const {data,error}=await GSMOSupabase.from('products').select('id,nom,categorie_id,prix_achat,prix_vente,quantite,taux_benefice,taux_perte,taux_ecoulement,code_qr,code_barres,photo_url').order('created_at',{ascending:true});if(!error){products=(data||[]).map(gsmoProductFromRow);write(KEYS.products,products);if(role==='patron'&&section==='products')show('products');}}
    catch(e){console.warn('Mise à jour produits temps réel',e);}
   }).subscribe();
  }
@@ -84,7 +84,7 @@ async function gsmoSyncSupabaseProducts(){
  gsmoSupabaseSaving=true;
  try{
   for(let i=0;i<products.length;i++){
-   const p=products[i],payload={nom:String(p.name||'').trim(),prix_achat:Number(p.buy||0),prix_vente:Number(p.sell||0),quantite:Number(p.qty||0),taux_benefice:Number(p.taux_benefice||0),taux_perte:Number(p.taux_perte||0),taux_ecoulement:Number(p.taux_ecoulement||0),code_qr:p.codeQr||null,code_barres:p.codeBarres||null};
+   const p=products[i],payload={nom:String(p.name||'').trim(),prix_achat:Number(p.buy||0),prix_vente:Number(p.sell||0),quantite:Number(p.qty||0),taux_benefice:Number(p.taux_benefice||0),taux_perte:Number(p.taux_perte||0),taux_ecoulement:Number(p.taux_ecoulement||0),code_qr:p.codeQr||null,code_barres:p.codeBarres||null,photo_url:p.photoUrl||null};
    if(p.id && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(String(p.id))){const {error}=await GSMOSupabase.from('products').update(payload).eq('id',p.id);if(error)throw error;}
    else {const {data,error}=await GSMOSupabase.from('products').insert(payload).select('id').single();if(error)throw error;p.id=data.id;}
   }
@@ -596,10 +596,77 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
  const fmt18=x=>Number(x||0).toLocaleString('fr-FR',{maximumFractionDigits:2});
  const pct18=(a,b)=>b>0?(100*a/b):0;
  function productsScreen(el){
-  const rows=products.map((p,i)=>{const opening=Number(p.opening||p.qty||0),sold=Number(p.sold||0),lost=Number(p.lost||0);return `<tr><td>${esc18(p.name)}</td><td>${esc18(p.cat||'')}</td><td>${fmt18(p.buy)} CDF</td><td>${fmt18(p.sell)} CDF</td><td>${fmt18(p.qty)}</td><td>${pct18(sold,opening).toFixed(2)}%</td><td>${pct18(lost,opening).toFixed(2)}%</td><td><button class="btn light" data-edit18="${i}">MODIFIER</button> <button class="btn danger" data-del18="${i}">SUPPRIMER</button></td></tr>`}).join('');
-  el.innerHTML=`<h3>Stock / Produits</h3><h4>Ajouter un produit</h4><div class="row"><div><label>Nom du produit</label><input id="v18name"></div><div><label>Catégorie</label><input id="v18cat"></div></div><div class="row"><div><label>Prix d'achat (CDF)</label><input id="v18buy" type="number" min="0"></div><div><label>Prix de vente (CDF)</label><input id="v18sell" type="number" min="0"></div></div><div class="row"><div><label>Quantité initiale</label><input id="v18qty" type="number" min="0"></div><div><label>Code-barres (facultatif)</label><input id="v18code"></div></div><button class="btn full" id="v18add">AJOUTER LE PRODUIT</button><div id="v18msg" class="notice"></div><h3>Tableau du stock et des taux</h3><p class="muted">Écoulement = quantité vendue ÷ quantité de référence (stock initial + achats/retours). Perte = quantité perdue ÷ quantité de référence. Les casses sont détaillées dans les mouvements.</p><div class="tablewrap"><table><thead><tr><th>Produit</th><th>Catégorie</th><th>Achat</th><th>Vente</th><th>Stock restant</th><th>Taux écoulement</th><th>Taux perte</th><th>Actions</th></tr></thead><tbody>${rows||'<tr><td colspan="8">Aucun produit enregistré.</td></tr>'}</tbody></table></div><div id="v18edit"></div>`;
-  el.querySelector('#v18add').onclick=()=>{const name=el.querySelector('#v18name').value.trim(),buy=Number(el.querySelector('#v18buy').value),sell=Number(el.querySelector('#v18sell').value),qty=Number(el.querySelector('#v18qty').value);if(!name||!Number.isFinite(buy)||buy<0||!Number.isFinite(sell)||sell<0||!Number.isFinite(qty)||qty<0){el.querySelector('#v18msg').textContent='Veuillez remplir le nom, les prix et la quantité avec des valeurs valides.';return;}products.push({id:'P'+Date.now(),name,cat:el.querySelector('#v18cat').value.trim(),buy,sell,qty,opening:qty,lost:0,sold:0,transport:0,code:el.querySelector('#v18code').value.trim()});save();productsScreen(el);};
-  el.querySelectorAll('[data-edit18]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.edit18),p=products[i];el.querySelector('#v18edit').innerHTML=`<h3>Modifier : ${esc18(p.name)}</h3><div class="row"><div><label>Nom</label><input id="e18name" value="${esc18(p.name)}"></div><div><label>Catégorie</label><input id="e18cat" value="${esc18(p.cat||'')}"></div></div><div class="row"><div><label>Prix d'achat (CDF)</label><input id="e18buy" type="number" min="0" value="${Number(p.buy||0)}"></div><div><label>Prix de vente (CDF)</label><input id="e18sell" type="number" min="0" value="${Number(p.sell||0)}"></div></div><div class="row"><div><label>Quantité en stock</label><input id="e18qty" type="number" min="0" value="${Number(p.qty||0)}"></div><div><label>Code-barres</label><input id="e18code" value="${esc18(p.code||'')}"></div></div><button class="btn full" id="e18save">ENREGISTRER LES MODIFICATIONS</button><button class="btn light full" id="e18cancel">ANNULER</button><div id="e18msg"></div>`;el.querySelector('#e18save').onclick=()=>{const name=el.querySelector('#e18name').value.trim(),buy=Number(el.querySelector('#e18buy').value),sell=Number(el.querySelector('#e18sell').value),qty=Number(el.querySelector('#e18qty').value);if(!name||![buy,sell,qty].every(x=>Number.isFinite(x)&&x>=0)){el.querySelector('#e18msg').textContent='Valeurs invalides.';return;}Object.assign(p,{name,cat:el.querySelector('#e18cat').value.trim(),buy,sell,qty,code:el.querySelector('#e18code').value.trim()});save();productsScreen(el);};el.querySelector('#e18cancel').onclick=()=>el.querySelector('#v18edit').innerHTML='';});
+  const photoCell=p=>p.photoUrl
+    ? '<img src="'+esc18(p.photoUrl)+'" alt="Photo de '+esc18(p.name)+'" style="width:54px;height:54px;object-fit:cover;border-radius:9px;border:1px solid #dbe3ed">'
+    : '<span class="muted">Aucune photo</span>';
+  const rows=products.map((p,i)=>{const opening=Number(p.opening||p.qty||0),sold=Number(p.sold||0),lost=Number(p.lost||0);return `<tr><td>${photoCell(p)}</td><td>${esc18(p.name)}</td><td>${esc18(p.cat||'')}</td><td>${fmt18(p.buy)} CDF</td><td>${fmt18(p.sell)} CDF</td><td>${fmt18(p.qty)}</td><td>${pct18(sold,opening).toFixed(2)}%</td><td>${pct18(lost,opening).toFixed(2)}%</td><td><button class="btn light" data-edit18="${i}">MODIFIER</button> <button class="btn danger" data-del18="${i}">SUPPRIMER</button></td></tr>`}).join('');
+  el.innerHTML=`<h3>Stock / Produits</h3><h4>Ajouter un produit</h4><div class="row"><div><label>Nom du produit</label><input id="v18name"></div><div><label>Catégorie</label><input id="v18cat"></div></div><div class="row"><div><label>Prix d'achat (CDF)</label><input id="v18buy" type="number" min="0"></div><div><label>Prix de vente (CDF)</label><input id="v18sell" type="number" min="0"></div></div><div class="row"><div><label>Quantité initiale</label><input id="v18qty" type="number" min="0"></div><div><label>Code-barres (facultatif)</label><input id="v18code"></div></div><div style="margin:12px 0;padding:12px;border:1px dashed #94a3b8;border-radius:12px"><b>Photo du produit (facultatif)</b><div class="row" style="margin-top:8px"><button type="button" class="btn light" id="v18Gallery">CHOISIR DANS LA GALERIE</button><button type="button" class="btn light" id="v18Camera">PRENDRE UNE PHOTO</button></div><input id="v18PhotoGallery" type="file" accept="image/*" hidden><input id="v18PhotoCamera" type="file" accept="image/*" capture="environment" hidden><div id="v18PhotoPreview" class="muted" style="margin-top:8px">Aucune photo sélectionnée.</div></div><button class="btn full" id="v18add">AJOUTER LE PRODUIT</button><div id="v18msg" class="notice"></div><h3>Tableau du stock et des taux</h3><p class="muted">Écoulement = quantité vendue ÷ quantité de référence (stock initial + achats/retours). Perte = quantité perdue ÷ quantité de référence. Les casses sont détaillées dans les mouvements.</p><div class="tablewrap"><table><thead><tr><th>Photo</th><th>Produit</th><th>Catégorie</th><th>Achat</th><th>Vente</th><th>Stock restant</th><th>Taux écoulement</th><th>Taux perte</th><th>Actions</th></tr></thead><tbody>${rows||'<tr><td colspan="9">Aucun produit enregistré.</td></tr>'}</tbody></table></div><div id="v18edit"></div>`;
+  let newPhotoFile=null;
+  const gallery=el.querySelector('#v18PhotoGallery'),camera=el.querySelector('#v18PhotoCamera'),preview=el.querySelector('#v18PhotoPreview');
+  const showPreview=(file,target)=>{if(!file)return;target.innerHTML='<img src="'+URL.createObjectURL(file)+'" alt="Aperçu photo produit" style="width:100px;height:100px;object-fit:cover;border-radius:10px"><div class="muted">'+esc18(file.name)+'</div>';};
+  el.querySelector('#v18Gallery').onclick=()=>gallery.click();
+  el.querySelector('#v18Camera').onclick=()=>camera.click();
+  gallery.onchange=()=>{newPhotoFile=gallery.files?.[0]||null;showPreview(newPhotoFile,preview);};
+  camera.onchange=()=>{newPhotoFile=camera.files?.[0]||null;showPreview(newPhotoFile,preview);};
+  async function uploadPhoto(product,file,messageEl){
+   if(!file)return;
+   if(!window.GSMOSupabase)throw new Error('Connexion Supabase indisponible.');
+   if(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type||''))throw new Error('Format photo non accepté. Utilisez JPG, PNG ou WEBP.');
+   if(file.size>5*1024*1024)throw new Error('La photo dépasse 5 Mo. Choisissez une image plus légère.');
+   const {data:authData,error:authError}=await window.GSMOSupabase.auth.getUser();
+   if(authError)throw authError;
+   if(!authData?.user)throw new Error('Session Patron expirée. Reconnectez-vous.');
+   const {data:profile,error:profileError}=await window.GSMOSupabase.from('profiles').select('role').eq('id',authData.user.id).maybeSingle();
+   if(profileError)throw profileError;
+   if(String(profile?.role||'').trim().toLowerCase()!=='patron')throw new Error('Seul le Patron peut ajouter ou modifier les photos.');
+   if(!product.id||! /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(String(product.id))){
+    if(typeof gsmoSyncSupabaseProducts==='function')await gsmoSyncSupabaseProducts();
+   }
+   if(!product.id||! /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(String(product.id)))throw new Error('Le produit doit d’abord être synchronisé avec Supabase. Réessayez dans quelques secondes.');
+   const ext=({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/heic':'heic','image/heif':'heif'})[file.type]||'jpg';
+   const path=product.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+   const {error:uploadError}=await window.GSMOSupabase.storage.from('gsmo-product-photos').upload(path,file,{contentType:file.type,upsert:false});
+   if(uploadError)throw uploadError;
+   const {data:urlData}=window.GSMOSupabase.storage.from('gsmo-product-photos').getPublicUrl(path);
+   const photoUrl=urlData?.publicUrl;
+   if(!photoUrl)throw new Error('La photo a été téléversée, mais son URL est introuvable.');
+   const {error:updateError}=await window.GSMOSupabase.from('products').update({photo_url:photoUrl}).eq('id',product.id);
+   if(updateError)throw updateError;
+   product.photoUrl=photoUrl;
+   if(messageEl)messageEl.textContent='Photo enregistrée et synchronisée sur les téléphones.';
+   save();
+  }
+  el.querySelector('#v18add').onclick=async()=>{
+   const name=el.querySelector('#v18name').value.trim(),buy=Number(el.querySelector('#v18buy').value),sell=Number(el.querySelector('#v18sell').value),qty=Number(el.querySelector('#v18qty').value),msg=el.querySelector('#v18msg'),btn=el.querySelector('#v18add');
+   if(!name||!Number.isFinite(buy)||buy<0||!Number.isFinite(sell)||sell<0||!Number.isFinite(qty)||qty<0){msg.textContent='Veuillez remplir le nom, les prix et la quantité avec des valeurs valides.';return;}
+   const p={id:'P'+Date.now(),name,cat:el.querySelector('#v18cat').value.trim(),buy,sell,qty,opening:qty,lost:0,sold:0,transport:0,code:el.querySelector('#v18code').value.trim(),photoUrl:''};
+   products.push(p);save();btn.disabled=true;
+   try{
+    if(newPhotoFile){
+     msg.textContent='Enregistrement du produit puis transfert de sa photo…';
+     if(typeof gsmoSyncSupabaseProducts==='function')await gsmoSyncSupabaseProducts();
+     await uploadPhoto(p,newPhotoFile,msg);
+    }else msg.textContent='Produit ajouté. Synchronisation en cours…';
+    productsScreen(el);
+   }catch(e){msg.textContent='Produit ajouté, mais photo non enregistrée : '+(e.message||e)+'. Vous pourrez réessayer avec MODIFIER.';btn.disabled=false;}
+  };
+  el.querySelectorAll('[data-edit18]').forEach(b=>b.onclick=()=>{
+   const i=Number(b.dataset.edit18),p=products[i];
+   el.querySelector('#v18edit').innerHTML=`<h3>Modifier : ${esc18(p.name)}</h3><div class="row"><div><label>Nom</label><input id="e18name" value="${esc18(p.name)}"></div><div><label>Catégorie</label><input id="e18cat" value="${esc18(p.cat||'')}"></div></div><div class="row"><div><label>Prix d'achat (CDF)</label><input id="e18buy" type="number" min="0" value="${Number(p.buy||0)}"></div><div><label>Prix de vente (CDF)</label><input id="e18sell" type="number" min="0" value="${Number(p.sell||0)}"></div></div><div class="row"><div><label>Quantité en stock</label><input id="e18qty" type="number" min="0" value="${Number(p.qty||0)}"></div><div><label>Code-barres</label><input id="e18code" value="${esc18(p.code||'')}"></div></div><div style="margin:12px 0;padding:12px;border:1px dashed #94a3b8;border-radius:12px"><b>Photo du produit</b><div class="row" style="margin-top:8px"><button type="button" class="btn light" id="e18Gallery">CHOISIR DANS LA GALERIE</button><button type="button" class="btn light" id="e18Camera">PRENDRE UNE PHOTO</button></div><input id="e18PhotoGallery" type="file" accept="image/*" hidden><input id="e18PhotoCamera" type="file" accept="image/*" capture="environment" hidden><div id="e18PhotoPreview" style="margin-top:8px">${p.photoUrl?'<img src="'+esc18(p.photoUrl)+'" alt="Photo actuelle" style="width:100px;height:100px;object-fit:cover;border-radius:10px">':'<span class="muted">Aucune photo enregistrée.</span>'}</div></div><button class="btn full" id="e18save">ENREGISTRER LES MODIFICATIONS</button><button class="btn light full" id="e18cancel">ANNULER</button><div id="e18msg"></div>`;
+   let editPhotoFile=null;
+   const eg=el.querySelector('#e18PhotoGallery'),ec=el.querySelector('#e18PhotoCamera'),ep=el.querySelector('#e18PhotoPreview');
+   const editPreview=file=>{if(file)ep.innerHTML='<img src="'+URL.createObjectURL(file)+'" alt="Aperçu photo produit" style="width:100px;height:100px;object-fit:cover;border-radius:10px">';};
+   el.querySelector('#e18Gallery').onclick=()=>eg.click();el.querySelector('#e18Camera').onclick=()=>ec.click();
+   eg.onchange=()=>{editPhotoFile=eg.files?.[0]||null;editPreview(editPhotoFile);};ec.onchange=()=>{editPhotoFile=ec.files?.[0]||null;editPreview(editPhotoFile);};
+   el.querySelector('#e18save').onclick=async()=>{
+    const name=el.querySelector('#e18name').value.trim(),buy=Number(el.querySelector('#e18buy').value),sell=Number(el.querySelector('#e18sell').value),qty=Number(el.querySelector('#e18qty').value),msg=el.querySelector('#e18msg'),btn=el.querySelector('#e18save');
+    if(!name||![buy,sell,qty].every(x=>Number.isFinite(x)&&x>=0)){msg.textContent='Valeurs invalides.';return;}
+    Object.assign(p,{name,cat:el.querySelector('#e18cat').value.trim(),buy,sell,qty,code:el.querySelector('#e18code').value.trim()});save();btn.disabled=true;
+    try{if(editPhotoFile){msg.textContent='Enregistrement de la photo…';if(typeof gsmoSyncSupabaseProducts==='function')await gsmoSyncSupabaseProducts();await uploadPhoto(p,editPhotoFile,msg);}productsScreen(el);}
+    catch(e){msg.textContent='Modifications enregistrées, mais photo non enregistrée : '+(e.message||e);btn.disabled=false;}
+   };
+   el.querySelector('#e18cancel').onclick=()=>el.querySelector('#v18edit').innerHTML='';
+  });
   el.querySelectorAll('[data-del18]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.del18),p=products[i];if(!confirm('Supprimer le produit « '+p.name+' » ? Cette action le retirera du catalogue et du stock.'))return;products.splice(i,1);save();productsScreen(el);});
  }
  function indicatorsScreen(el){
