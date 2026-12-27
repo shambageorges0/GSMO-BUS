@@ -599,7 +599,7 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
   const photoCell=p=>p.photoUrl
     ? '<img src="'+esc18(p.photoUrl)+'" alt="Photo de '+esc18(p.name)+'" style="width:54px;height:54px;object-fit:cover;border-radius:9px;border:1px solid #dbe3ed">'
     : '<span class="muted">Aucune photo</span>';
-  const rows=products.map((p,i)=>{const opening=Number(p.opening||p.qty||0),sold=Number(p.sold||0),lost=Number(p.lost||0);return `<tr><td>${photoCell(p)}</td><td>${esc18(p.name)}</td><td>${esc18(p.cat||'')}</td><td>${fmt18(p.buy)} CDF</td><td>${fmt18(p.sell)} CDF</td><td>${fmt18(p.qty)}</td><td>${pct18(sold,opening).toFixed(2)}%</td><td>${pct18(lost,opening).toFixed(2)}%</td><td><button class="btn light" data-edit18="${i}">MODIFIER</button> <button class="btn danger" data-del18="${i}">SUPPRIMER</button></td></tr>`}).join('');
+  const rows=products.map((p,i)=>{const opening=Number(p.opening||p.qty||0),sold=Number(p.sold||0),lost=Number(p.lost||0);return `<tr><td>${photoCell(p)}</td><td>${esc18(p.name)}</td><td>${esc18(p.cat||'')}</td><td>${fmt18(p.buy)} CDF</td><td>${fmt18(p.sell)} CDF</td><td>${fmt18(p.qty)}</td><td>${pct18(sold,opening).toFixed(2)}%</td><td>${pct18(lost,opening).toFixed(2)}%</td><td><button class="btn light" data-edit18="${i}">MODIFIER</button> <button class="btn light" data-photo-gallery18="${i}">GALERIE</button> <button class="btn light" data-photo-camera18="${i}">CAMÉRA</button> <button class="btn danger" data-del18="${i}">SUPPRIMER</button></td></tr>`}).join('');
   el.innerHTML=`<h3>Stock / Produits</h3><h4>Ajouter un produit</h4><div class="row"><div><label>Nom du produit</label><input id="v18name"></div><div><label>Catégorie</label><input id="v18cat"></div></div><div class="row"><div><label>Prix d'achat (CDF)</label><input id="v18buy" type="number" min="0"></div><div><label>Prix de vente (CDF)</label><input id="v18sell" type="number" min="0"></div></div><div class="row"><div><label>Quantité initiale</label><input id="v18qty" type="number" min="0"></div><div><label>Code-barres (facultatif)</label><input id="v18code"></div></div><div style="margin:12px 0;padding:12px;border:1px dashed #94a3b8;border-radius:12px"><b>Photo du produit (facultatif)</b><div class="row" style="margin-top:8px"><button type="button" class="btn light" id="v18Gallery">CHOISIR DANS LA GALERIE</button><button type="button" class="btn light" id="v18Camera">PRENDRE UNE PHOTO</button></div><input id="v18PhotoGallery" type="file" accept="image/*" hidden><input id="v18PhotoCamera" type="file" accept="image/*" capture="environment" hidden><div id="v18PhotoPreview" class="muted" style="margin-top:8px">Aucune photo sélectionnée.</div></div><button class="btn full" id="v18add">AJOUTER LE PRODUIT</button><div id="v18msg" class="notice"></div><h3>Tableau du stock et des taux</h3><p class="muted">Écoulement = quantité vendue ÷ quantité de référence (stock initial + achats/retours). Perte = quantité perdue ÷ quantité de référence. Les casses sont détaillées dans les mouvements.</p><div class="tablewrap"><table><thead><tr><th>Photo</th><th>Produit</th><th>Catégorie</th><th>Achat</th><th>Vente</th><th>Stock restant</th><th>Taux écoulement</th><th>Taux perte</th><th>Actions</th></tr></thead><tbody>${rows||'<tr><td colspan="9">Aucun produit enregistré.</td></tr>'}</tbody></table></div><div id="v18edit"></div>`;
   let newPhotoFile=null;
   const gallery=el.querySelector('#v18PhotoGallery'),camera=el.querySelector('#v18PhotoCamera'),preview=el.querySelector('#v18PhotoPreview');
@@ -667,6 +667,25 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
    };
    el.querySelector('#e18cancel').onclick=()=>el.querySelector('#v18edit').innerHTML='';
   });
+  const launchRowPhoto=(button,cameraMode)=>{
+   button.onclick=()=>{
+    const i=Number(cameraMode?button.dataset.photoCamera18:button.dataset.photoGallery18),p=products[i];
+    if(!p)return;
+    const picker=document.createElement('input');picker.type='file';picker.accept='image/*';
+    if(cameraMode)picker.setAttribute('capture','environment');
+    picker.style.display='none';document.body.appendChild(picker);
+    picker.onchange=async()=>{
+     const file=picker.files&&picker.files[0];picker.remove();if(!file)return;
+     const msg=el.querySelector('#v18msg');if(msg)msg.textContent='Envoi de la photo en cours…';
+     button.disabled=true;
+     try{await uploadPhoto(p,file,msg);productsScreen(el);}
+     catch(e){if(msg)msg.textContent='Photo non enregistrée : '+(e.message||e);button.disabled=false;}
+    };
+    picker.click();
+   };
+  };
+  el.querySelectorAll('[data-photo-gallery18]').forEach(b=>launchRowPhoto(b,false));
+  el.querySelectorAll('[data-photo-camera18]').forEach(b=>launchRowPhoto(b,true));
   el.querySelectorAll('[data-del18]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.del18),p=products[i];if(!confirm('Supprimer le produit « '+p.name+' » ? Cette action le retirera du catalogue et du stock.'))return;products.splice(i,1);save();productsScreen(el);});
  }
  function indicatorsScreen(el){
