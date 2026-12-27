@@ -601,7 +601,7 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 
 
 
-<script src="./gsmo-v73-stock-profile.js?v=73.1" defer></script>
+<!-- Le module V73 est chargé après les autres modules pour conserver ses menus et écrans. -->
 </body></html>`;
     w.document.open();w.document.write(html);w.document.close();
     setTimeout(()=>{try{w.focus();w.print()}catch(e){}},400);
@@ -3077,3 +3077,4 @@ window.GSMOComplementaryToolsV65={calculator,calendar,converter};
 <!-- V73 : ne plus désactiver le cache hors connexion -->
 <script src="./gsmo-camera-v65.js?v=66.1" defer></script>
 <script src="./gsmo-v72-notifications-calls.js?v=72.1" defer></script>
+<script src="./gsmo-v73-stock-profile.js?v=73.2" defer></script>
