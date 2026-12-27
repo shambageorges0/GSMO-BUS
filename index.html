@@ -380,7 +380,6 @@ function renderProducts(v){
  <div class="row"><div><label>Nom du produit</label><input id="pname" placeholder="Nom"></div><div><label>Catégorie</label><input id="pcat" placeholder="Catégorie"></div></div>
  <div class="row"><div><label>Prix d'achat (CDF)</label><input id="pbuy" type="number" min="0" inputmode="decimal"></div><div><label>Quantité initiale</label><input id="pqty" type="number" min="0" inputmode="decimal"></div></div>
  <button class="btn full" id="addProduct">+ AJOUTER LE PRODUIT</button><div id="productMsg" class="success"></div>
- <h3 style="margin-top:22px">Stock existant</h3><div class="tablewrap"><table><thead><tr><th>Produit</th><th>Catégorie</th><th>Achat CDF</th><th>Qté</th><th>Ajouter quantité</th><th>Action</th></tr></thead><tbody>${products.map((p,i)=>`<tr><td>${esc(p.name)}</td><td>${esc(p.cat)}</td><td>${money(p.buy)}</td><td>${money(p.qty)}</td><td><input style="width:85px;padding:7px" type="number" min="1" id="addq${i}" placeholder="+ Qté"></td><td><button class="btn light" onclick="addQty(${i})">+ Ajouter</button></td></tr>`).join("")||"<tr><td colspan='6'>Aucun produit enregistré.</td></tr>"}</tbody></table></div>
  <section style="margin-top:18px;padding:14px;border:2px solid #0891b2;border-radius:12px;background:#f0f9ff">
  <h3 style="margin-top:0">📷 Ajouter / modifier la photo d'un produit</h3>
  <p class="muted">Choisissez d'abord le produit, puis ouvrez la galerie ou prenez une photo avec la caméra.</p>
@@ -396,7 +395,10 @@ function renderProducts(v){
  <input id="gsmoPhotoCameraInput" type="file" accept="image/*" capture="environment" style="display:none">
  <div id="gsmoPhotoPreview" class="muted" style="margin-top:10px">Aucune photo sélectionnée.</div>
  <div id="gsmoPhotoStatus" role="status" style="margin-top:8px"></div>
- </section>`;
+ </section>
+
+ <h3 style="margin-top:22px">Stock existant</h3><div class="tablewrap"><table><thead><tr><th>Produit</th><th>Catégorie</th><th>Achat CDF</th><th>Qté</th><th>Ajouter quantité</th><th>Action</th></tr></thead><tbody>${products.map((p,i)=>`<tr><td>${esc(p.name)}</td><td>${esc(p.cat)}</td><td>${money(p.buy)}</td><td>${money(p.qty)}</td><td><input style="width:85px;padding:7px" type="number" min="1" id="addq${i}" placeholder="+ Qté"></td><td><button class="btn light" onclick="addQty(${i})">+ Ajouter</button></td></tr>`).join("")||"<tr><td colspan='6'>Aucun produit enregistré.</td></tr>"}</tbody></table></div>
+`;
  document.getElementById("addProduct").onclick=()=>{
   let name=document.getElementById("pname").value.trim(),buy=+document.getElementById("pbuy").value,qty=+document.getElementById("pqty").value;
   if(!name||buy<0||qty<0||!Number.isFinite(buy)||!Number.isFinite(qty)){document.getElementById("productMsg").textContent="Remplissez correctement le nom, le prix et la quantité.";return}
