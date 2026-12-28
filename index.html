@@ -623,9 +623,9 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
       const unitPrice=Number(document.getElementById("v7Price").value||p.sell||0);
       if(!Number.isFinite(unitPrice)||unitPrice<=0){msg("v7SaleMsg","Le prix de vente doit être supérieur à zéro.","error");return}
       if(q>Number(p.qty||0)){msg("v7SaleMsg","Stock insuffisant. Quantité disponible : "+fmt(p.qty),"error");return}
-      const customer=document.getElementById("v7Customer").value.trim();if(!confirm("Confirmer cette vente ?\\nProduit : "+p.name+"\\nQuantité : "+q+"\\nPrix unitaire : "+unitPrice+" CDF\\nTotal : "+(q*unitPrice)+" CDF\\nClient : "+(customer||"—")))return;\n      const button=document.getElementById("v7SaveSale");button.disabled=true;button.textContent="ENREGISTREMENT SUPABASE…";
+      const customer=document.getElementById("v7Customer").value.trim();if(!confirm("Confirmer cette vente ?\nProduit : "+p.name+"\nQuantité : "+q+"\nPrix unitaire : "+unitPrice+" CDF\nTotal : "+(q*unitPrice)+" CDF\nClient : "+(customer||"—")))return;
+      const button=document.getElementById("v7SaveSale");button.disabled=true;button.textContent="ENREGISTREMENT SUPABASE…";
       const requestId=makeRequestId();
-      const customer=document.getElementById("v7Customer").value.trim();
       try{
         if(!navigator.onLine)throw new Error("GSMO_OFFLINE_QUEUE");
         if(!window.GSMOSupabase)throw new Error("GSMO_NETWORK_UNAVAILABLE");
@@ -984,7 +984,7 @@ function cashScreen(el){
  <label>Libellé</label><input id="g9CashLabel" placeholder="Ex. vente, achat, dépense">
  <label>Montant (CDF)</label><input id="g9CashAmount" type="number" min="1">
  <button class="btn full" id="g9CashSave">ENREGISTRER LE MOUVEMENT</button><h3>Historique de caisse</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Type</th><th>Libellé</th><th>Montant</th></tr></thead><tbody>${cash.slice().reverse().map(x=>`<tr><td>${safe(x.date)}</td><td>${safe(x.type)}</td><td>${safe(x.label)}</td><td>${fmt(x.amount)} CDF</td></tr>`).join("")||"<tr><td colspan='4'>Aucun mouvement.</td></tr>"}</tbody></table></div>`;
- document.getElementById("g9CashSave").onclick=()=>{let amount=num(document.getElementById("g9CashAmount").value),label=document.getElementById("g9CashLabel").value.trim(),type=document.getElementById("g9CashType").value;if(amount<=0||!label){alert("Saisissez un libellé et un montant valide.");return}if(!confirm("Confirmer ce mouvement de caisse ?\\nType : "+type+"\\nLibellé : "+label+"\\nMontant : "+amount+" CDF"))return;cash.push({type:document.getElementById("g9CashType").value,label,amount,date:new Date().toLocaleString("fr-FR"),iso:new Date().toISOString()});persist();cashScreen(el)};
+ document.getElementById("g9CashSave").onclick=()=>{let amount=num(document.getElementById("g9CashAmount").value),label=document.getElementById("g9CashLabel").value.trim(),type=document.getElementById("g9CashType").value;if(amount<=0||!label){alert("Saisissez un libellé et un montant valide.");return}if(!confirm("Confirmer ce mouvement de caisse ?\nType : "+type+"\nLibellé : "+label+"\nMontant : "+amount+" CDF"))return;cash.push({type:document.getElementById("g9CashType").value,label,amount,date:new Date().toLocaleString("fr-FR"),iso:new Date().toISOString()});persist();cashScreen(el)};
 }
 function salaryScreen(el){
  el.innerHTML=`<h3>Paiement direct des salaires</h3>
@@ -999,7 +999,7 @@ function salaryScreen(el){
  function setCode(){let code=networks[num(net.value)]?.code||"";const input=document.getElementById("g9NetworkCode");if(input)input.value=code;link.textContent=code||"Non configuré";link.href=code?"tel:"+encodeURIComponent(code):"#";link.setAttribute("aria-disabled",code?"false":"true");link.style.pointerEvents=code?"auto":"none";link.style.opacity=code?"1":".6"}
  mode.onchange=()=>fields.classList.toggle("hidden",mode.value!=="Mobile Money");net.onchange=setCode;setCode();
  document.getElementById("g9SaveNetworkCode").onclick=()=>{const code=document.getElementById("g9NetworkCode").value.trim();if(!code){alert("Saisissez d’abord le code confirmé par l’opérateur.");return}if(!confirm("Confirmer l’enregistrement du code opérateur "+code+" ?"))return;networks[num(net.value)].code=code;localStorage.setItem(G.networks,JSON.stringify(networks));setCode();alert("Code enregistré sur cet appareil.")};
- document.getElementById("g9SalarySave").onclick=()=>{let name=document.getElementById("g9SalaryName").value.trim(),amount=num(document.getElementById("g9SalaryAmount").value),m=mode.value;if(!name||amount<=0){alert("Complétez le nom et le montant.");return}let network=m==="Mobile Money"?networks[num(net.value)].name:"";if(!confirm("Confirmer le paiement du salaire ?\\nBénéficiaire : "+name+"\\nMontant : "+amount+" CDF\\nMode : "+m+(network?" — "+network:"")))return;salary.push({name,amount,mode:m,network,ref:document.getElementById("g9SalaryRef").value.trim(),date:new Date().toLocaleString("fr-FR"),iso:new Date().toISOString()});if(m==="Espèces")cash.push({type:"Sortie",label:"Salaire : "+name,amount,date:new Date().toLocaleString("fr-FR"),iso:new Date().toISOString()});persist();salaryScreen(el)};
+ document.getElementById("g9SalarySave").onclick=()=>{let name=document.getElementById("g9SalaryName").value.trim(),amount=num(document.getElementById("g9SalaryAmount").value),m=mode.value;if(!name||amount<=0){alert("Complétez le nom et le montant.");return}let network=m==="Mobile Money"?networks[num(net.value)].name:"";if(!confirm("Confirmer le paiement du salaire ?\nBénéficiaire : "+name+"\nMontant : "+amount+" CDF\nMode : "+m+(network?" — "+network:"")))return;salary.push({name,amount,mode:m,network,ref:document.getElementById("g9SalaryRef").value.trim(),date:new Date().toLocaleString("fr-FR"),iso:new Date().toISOString()});if(m==="Espèces")cash.push({type:"Sortie",label:"Salaire : "+name,amount,date:new Date().toLocaleString("fr-FR"),iso:new Date().toISOString()});persist();salaryScreen(el)};
 }
 function formulaScreen(el){
  el.innerHTML=`<h3>Formules de calcul modifiables — Patron</h3><p class="muted">Ces paramètres sont enregistrés localement et servent de base au calcul dans l'application.</p>
@@ -1347,7 +1347,7 @@ show=function(s){
       const msg=el.querySelector('#smMsg'),btn=el.querySelector('#smSave'),qty=Number(el.querySelector('#smQty').value),productId=el.querySelector('#smProduct').value;
       if(!productId||!Number.isFinite(qty)||qty<=0){msg.textContent='Choisissez un produit et une quantité positive.';return;}
       if(!window.GSMOFirebase?.functions){msg.textContent='Firebase Functions non initialisé.';return;}
-      if(!confirm('Confirmer le mouvement de stock ?\\nProduit : '+products.find(p=>String(p.id)===String(productId))?.name+'\\nType : '+type.value+'\\nQuantité : '+qty+'\\nObservation : '+el.querySelector('#smNote').value.trim()))return;btn.disabled=true;msg.textContent='Enregistrement sécurisé en cours…';
+      if(!confirm('Confirmer le mouvement de stock ?\nProduit : '+products.find(p=>String(p.id)===String(productId))?.name+'\nType : '+type.value+'\nQuantité : '+qty+'\nObservation : '+el.querySelector('#smNote').value.trim()))return;btn.disabled=true;msg.textContent='Enregistrement sécurisé en cours…';
       try{
         const call=window.GSMOFirebase.functions.httpsCallable('recordStockMovement');
         const result=await call({productId,type:type.value,qty,direction:el.querySelector('#smDirection').value,note:el.querySelector('#smNote').value,movementId:'M'+window.GSMOCurrentUser.uid+'_'+Date.now()});
@@ -2932,7 +2932,7 @@ show=function(s){
  }
  async function editMessage(id,currentText){
    const next=window.prompt('Modifier votre message :',currentText||'');if(next===null)return;if(!next.trim()){alert('Le message ne peut pas être vide.');return;}
-   if(!confirm('Confirmer la modification de ce message ?\\nNouveau texte : '+next.trim()))return;const {error}=await sb().rpc('gsmo_modifier_message_v60',{p_message_id:id,p_message_text:next.trim()});if(error){alert('Modification impossible : '+error.message);return;}await renderConversation();status('Message modifié.','success');
+   if(!confirm('Confirmer la modification de ce message ?\nNouveau texte : '+next.trim()))return;const {error}=await sb().rpc('gsmo_modifier_message_v60',{p_message_id:id,p_message_text:next.trim()});if(error){alert('Modification impossible : '+error.message);return;}await renderConversation();status('Message modifié.','success');
  }
  async function deleteMessage(id,path,owner){
    const patron=me()?.role==='patron';
@@ -2946,7 +2946,8 @@ show=function(s){
  }
  async function sendMessage(text,blob,type){
    const uid=me()?.uid;if(!uid||!peer)throw new Error('Choisissez d’abord un destinataire.');let path=null,mime=type||null;
-   if(!window.confirm('Confirmer l’envoi de ce message'+(text?' : '+text:'')+(blob?' avec une pièce jointe ('+((blob.size/1024/1024).toFixed(2))+' Mo)':'')+' ?'))return;\n   if(blob){mime=mime||blob.type||'application/octet-stream';if(mime==='application/octet-stream')throw new Error('Format du fichier non reconnu. Choisissez une photo, une vidéo ou un audio courant.');
+   if(!window.confirm('Confirmer l’envoi de ce message'+(text?' : '+text:'')+(blob?' avec une pièce jointe ('+((blob.size/1024/1024).toFixed(2))+' Mo)':'')+' ?'))return;
+   if(blob){mime=mime||blob.type||'application/octet-stream';if(mime==='application/octet-stream')throw new Error('Format du fichier non reconnu. Choisissez une photo, une vidéo ou un audio courant.');
      const name=`${uid}/${peer}/${Date.now()}-${window.crypto?.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)}.${extFor(mime)}`;
      const {error:upErr}=await sb().storage.from('gsmo-messages').upload(name,blob,{contentType:mime,upsert:false});if(upErr)throw upErr;path=name;
    }
