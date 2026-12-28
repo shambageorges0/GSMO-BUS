@@ -5,7 +5,7 @@ const URL='https://nsaliuphpysibgostgrh.supabase.co',KEY='sb_publishable_hz2KrME
 const sb=window.supabase?.createClient(URL,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const safeUrl=s=>{try{const u=new URL(String(s||''),location.href);return /^https?:$/.test(u.protocol)?u.href:''}catch(_){return ''}};
+const safeUrl=s=>{if(!s)return '';try{const u=new URL(String(s),location.href);return /^https?:$/.test(u.protocol)?u.href:''}catch(_){return ''}};
 const page=location.href.split('#')[0],shareText='Découvrez la boutique publique GSMO/BUS : '+page;
 $('shareWhatsApp').href='https://wa.me/?text='+encodeURIComponent(shareText);
 $('shareFacebook').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(page);
