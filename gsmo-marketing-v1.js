@@ -47,7 +47,7 @@
  async function marketingScreen(host){
   if(!manager()){host.innerHTML='<p class="error">Accès réservé au chargé de marketing.</p>';return;}
   const client=sb();if(!client){host.innerHTML='<p class="error">Connexion Supabase indisponible.</p>';return;}
-  host.innerHTML='<h3>Centre de marketing GSMO/BUS</h3><p class="muted">Publiez des annonces visibles en temps réel par les utilisateurs connectés : Patron, Vendeur, Associé et Client.</p>'+
+  host.innerHTML='<h3>Centre de marketing GSMO/BUS</h3><p class="muted">Publiez des annonces visibles publiquement par tous, même sans compte ni installation de l’application.</p><p><a class="btn light" href="./boutique.html" target="_blank" rel="noopener">OUVRIR LA PAGE PUBLIQUE GSMO/BUS</a></p>'+
    '<div class="box" style="padding:12px"><h4 id="mktFormTitle">Créer une publication</h4><input id="mktId" type="hidden">'+
    '<label>Titre de la publicité</label><input id="mktTitle" maxlength="140" placeholder="Ex. Promotion spéciale GSMO">'+
    '<label>Texte / description</label><textarea id="mktDesc" rows="4" maxlength="2500" placeholder="Présentez l’offre, les détails et les conditions…"></textarea>'+
