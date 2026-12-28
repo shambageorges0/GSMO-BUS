@@ -11,7 +11,7 @@ function homeNotice(){
  const home=document.getElementById('home');if(!home)return;
  if(document.getElementById('gsmoPublicOrderNotice'))return;
  const box=document.createElement('div');box.id='gsmoPublicOrderNotice';box.className='notice';box.style.marginTop='12px';
- box.innerHTML=(productId?'<b>Vous avez choisi un produit dans la boutique publique.</b><br>Choisissez votre espace et connectez-vous. Pour enregistrer la commande, utilisez un compte Client.':'<b>Découvrez la boutique publique GSMO/BUS.</b><br>Consultez librement les publicités, produits, prix et disponibilités du stock.')+'<div style="margin-top:9px"><a class="btn light" href="./boutique.html">VISITER LA BOUTIQUE PUBLIQUE</a></div>';
+ box.innerHTML=(productId?'<b>Vous avez choisi un produit dans la boutique publique.</b><br>Connectez-vous si vous avez déjà un compte Client, ou créez gratuitement votre compte pour envoyer votre demande au Patron.':'<b>Découvrez la boutique publique GSMO/BUS.</b><br>Consultez librement les publicités, produits, prix et disponibilités du stock.')+'<div style="display:grid;gap:8px;margin-top:9px"><a class="btn magenta" href="./inscription-client.html'+(productId?'?commande='+encodeURIComponent(productId):'')+'">CRÉER UN COMPTE CLIENT / COMMANDER</a><a class="btn light" href="./boutique.html">VISITER LA BOUTIQUE PUBLIQUE</a></div>';
  home.appendChild(box);
 }
 async function showOrder(){
