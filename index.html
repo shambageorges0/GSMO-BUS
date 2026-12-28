@@ -976,7 +976,7 @@ function associateScreen(el){
 }
 function associateSettings(el){
  el.innerHTML=`<h3>Autorisation de l'espace Associé</h3><p>Autoriser l'Associé à consulter le résumé des ventes, l'activité et les indicateurs non confidentiels.</p><div class="g9notice">Accès actuellement : <b>${associateEnabled?"AUTORISÉ":"REFUSÉ"}</b></div><button class="btn full" id="g9ToggleAssoc">${associateEnabled?"RETIRER L'AUTORISATION":"AUTORISER L'ASSOCIÉ"}</button>`;
- document.getElementById("g9ToggleAssoc").onclick=()=>{associateEnabled=!associateEnabled;persist();associateSettings(el)};
+ document.getElementById("g9ToggleAssoc").onclick=()=>{const next=!associateEnabled;if(!confirm((next?"Confirmer l’autorisation":"Confirmer le retrait de l’autorisation")+" d’accès de l’Associé aux informations autorisées ?"))return;associateEnabled=next;persist();associateSettings(el)};
 }
 function cashScreen(el){
  const balance=cash.reduce((a,x)=>a+(x.type==="Entrée"?num(x.amount):-num(x.amount)),0);
