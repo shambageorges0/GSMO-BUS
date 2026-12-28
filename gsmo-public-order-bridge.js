@@ -12,7 +12,7 @@ function homeNotice(){
  const home=document.getElementById('home');if(!home)return;
  if(document.getElementById('gsmoPublicOrderNotice'))return;
  const box=document.createElement('div');box.id='gsmoPublicOrderNotice';box.className='notice';box.style.marginTop='12px';
- box.innerHTML='<b>Vous avez choisi un produit dans la boutique publique.</b><br>Choisissez votre espace et connectez-vous. Pour enregistrer la commande, utilisez un compte Client.';
+ box.innerHTML='<b>Vous avez choisi un produit dans la boutique publique.</b><br>Choisissez votre espace et connectez-vous. Pour enregistrer la commande, utilisez un compte Client.<div style="margin-top:9px"><a class="btn light" href="./boutique.html">VISITER LA BOUTIQUE PUBLIQUE</a></div>';
  home.appendChild(box);
 }
 async function showOrder(){
