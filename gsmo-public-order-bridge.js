@@ -3,7 +3,6 @@
 'use strict';
 const params=new URLSearchParams(location.search);
 const productId=params.get('commande');
-if(!productId)return;
 const sb=()=>window.GSMOSupabase;
 const user=()=>window.GSMOCurrentUser;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -12,7 +11,7 @@ function homeNotice(){
  const home=document.getElementById('home');if(!home)return;
  if(document.getElementById('gsmoPublicOrderNotice'))return;
  const box=document.createElement('div');box.id='gsmoPublicOrderNotice';box.className='notice';box.style.marginTop='12px';
- box.innerHTML='<b>Vous avez choisi un produit dans la boutique publique.</b><br>Choisissez votre espace et connectez-vous. Pour enregistrer la commande, utilisez un compte Client.<div style="margin-top:9px"><a class="btn light" href="./boutique.html">VISITER LA BOUTIQUE PUBLIQUE</a></div>';
+ box.innerHTML=(productId?'<b>Vous avez choisi un produit dans la boutique publique.</b><br>Choisissez votre espace et connectez-vous. Pour enregistrer la commande, utilisez un compte Client.':'<b>Découvrez la boutique publique GSMO/BUS.</b><br>Consultez librement les publicités, produits, prix et disponibilités du stock.')+'<div style="margin-top:9px"><a class="btn light" href="./boutique.html">VISITER LA BOUTIQUE PUBLIQUE</a></div>';
  home.appendChild(box);
 }
 async function showOrder(){
@@ -47,6 +46,6 @@ async function showOrder(){
  };
 }
 window.addEventListener('DOMContentLoaded',homeNotice);
-window.addEventListener('gsmo:session',()=>setTimeout(showOrder,250));
+if(productId)window.addEventListener('gsmo:session',()=>setTimeout(showOrder,250));
 window.GSMOPublicOrderBridge={open:showOrder};
 })();
