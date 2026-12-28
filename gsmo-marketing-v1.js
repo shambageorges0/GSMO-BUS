@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const sb=()=>window.GSMOSupabase||null;
 const me=()=>window.GSMOCurrentUser||null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const safeUrl=s=>{try{const u=new URL(String(s||''),location.href);return /^https?:$/.test(u.protocol)?u.href:''}catch(_){return ''}};
+const safeUrl=s=>{if(!s)return '';try{const u=new URL(String(s),location.href);return /^https?:$/.test(u.protocol)?u.href:''}catch(_){return ''}};
 let liveChannel=null,refreshTimer=null;
 function manager(){return String(me()?.role||'').toLowerCase()==='marketing'}
 function publicPage(){window.open('./boutique.html','_blank','noopener')}
