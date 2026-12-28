@@ -674,6 +674,7 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 
 <!-- Le module V73 est chargé après les autres modules pour conserver ses menus et écrans. -->
 <!-- V81 retiré : le module n'était pas chargé dans la page principale. Le routage photo est désormais intégré au menu natif. -->
+<script src="./gsmo-marketing-v1.js?v=1" defer></script>
 </body></html>`;
     w.document.open();w.document.write(html);w.document.close();
     setTimeout(()=>{try{w.focus();w.print()}catch(e){}},400);
