@@ -10,6 +10,12 @@ function signupLink(){
  btn.insertAdjacentElement('afterend',a);
  document.querySelectorAll('[data-role]').forEach(b=>b.addEventListener('click',()=>{setTimeout(()=>{a.hidden=b.dataset.role!=='client';const q=new URLSearchParams(location.search).get('commande');a.href='./inscription-client.html'+(q?'?commande='+encodeURIComponent(q):'')},0)}));
 }
+function addNav(){
+ const nav=$('nav');if(!nav||u()?.role!=='patron')return;
+ let b=nav.querySelector('[data-sec="clientRegistrationRequests"]');
+ if(!b){b=document.createElement('button');b.type='button';b.dataset.sec='clientRegistrationRequests';b.textContent='Demandes clients';nav.appendChild(b)}
+ b.onclick=e=>{e.preventDefault();window.show('clientRegistrationRequests')};
+}
 async function screen(){
  const host=$('view'),client=sb();if(!host)return;
  if(u()?.role!=='patron'){host.innerHTML='<p class="error">Accès réservé au Patron.</p>';return}
@@ -49,9 +55,9 @@ async function screen(){
 const oldShow=window.show;
 window.show=function(s){if(s==='clientRegistrationRequests')return screen();return typeof oldShow==='function'?oldShow.apply(this,arguments):undefined};
 const oldBuild=window.buildNav;
-window.buildNav=function(){if(typeof oldBuild==='function')oldBuild.apply(this,arguments);const nav=$('nav');if(!nav||u()?.role!=='patron')return;let b=nav.querySelector('[data-sec="clientRegistrationRequests"]');if(!b){b=document.createElement('button');b.type='button';b.dataset.sec='clientRegistrationRequests';b.textContent='Demandes clients';nav.appendChild(b)}b.onclick=e=>{e.preventDefault();window.show('clientRegistrationRequests')}};
+window.buildNav=function(){if(typeof oldBuild==='function')oldBuild.apply(this,arguments);addNav()};
 function init(){signupLink();const q=new URLSearchParams(location.search);if(q.get('inscription')==='confirmee'){const msg=$('loginMsg');if(msg)msg.textContent='Adresse e-mail confirmée. Attendez la validation de votre inscription par le Patron avant de vous connecter.'}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-window.addEventListener('gsmo:session',()=>{if(u()?.role==='patron')setTimeout(()=>{const nav=$('nav');if(nav&&!nav.querySelector('[data-sec="clientRegistrationRequests"]'))window.buildNav()},0)});
+window.addEventListener('gsmo:session',()=>setTimeout(addNav,0));
 window.GSMOClientRegistration={open:screen};
 })();
