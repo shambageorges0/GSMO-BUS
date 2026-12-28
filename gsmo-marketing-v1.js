@@ -50,7 +50,7 @@
   host.innerHTML='<h3>Centre de marketing GSMO/BUS</h3><p class="muted">Publiez des annonces visibles en temps réel par les utilisateurs connectés : Patron, Vendeur, Associé et Client.</p>'+
    '<div class="box" style="padding:12px"><h4 id="mktFormTitle">Créer une publication</h4><input id="mktId" type="hidden">'+
    '<label>Titre de la publicité</label><input id="mktTitle" maxlength="140" placeholder="Ex. Promotion spéciale GSMO">'+
-   '<label>Texte / description</label><textarea id="mktDesc" rows="4" maxlength="2500" placeholder="Présentez l'offre, les détails et les conditions…"></textarea>'+
+   '<label>Texte / description</label><textarea id="mktDesc" rows="4" maxlength="2500" placeholder="Présentez l’offre, les détails et les conditions…"></textarea>'+
    '<label>Image de la publicité (JPG, PNG, WEBP ou GIF, 10 Mo maximum)</label><input id="mktImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif">'+
    '<label>Ou URL de l’image</label><input id="mktImageUrl" type="url" placeholder="https://…">'+
    '<label>Lien externe (facultatif)</label><input id="mktLink" type="url" placeholder="https://…">'+
