@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="104" fill="#082b5c"/>
+<path d="M82 120h348v24H82z" fill="#22b8df"/>
+<circle cx="256" cy="222" r="116" fill="#fff"/>
+<path d="M175 222a81 81 0 0 1 143-50l-28 28a42 42 0 0 0-74 22c0 24 18 43 42 43 13 0 24-5 32-14l28 28a81 81 0 0 1-143-57z" fill="#075eaa"/>
+<path d="M337 175l42 0-21 37z" fill="#d900b8"/>
+<text x="256" y="382" font-family="Arial,sans-serif" font-size="62" font-weight="800" text-anchor="middle" fill="#fff">GSMO</text>
+<text x="256" y="430" font-family="Arial,sans-serif" font-size="32" font-weight="700" letter-spacing="8" text-anchor="middle" fill="#22b8df">BUS</text>
+</svg>
