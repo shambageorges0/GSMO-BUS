@@ -345,6 +345,7 @@ async function renderPayroll(v){
   const p=settingsById[id]||{},period=document.getElementById("payPeriod").value;
   if(!period){msg.textContent="Choisissez le mois concerné.";return;}
   const payload={user_id:id,periode:period+"-01",type_operation:document.getElementById("payAdjType").value,montant:amount,devise:p.devise||document.getElementById("payCurrency").value,motif:document.getElementById("payAdjReason").value.trim()||null,created_by:patron.uid};
+  if(!confirm("Confirmer cet ajustement de paie ?\nMontant : "+amount+" "+payload.devise+"\nType : "+payload.type_operation+"\nPériode : "+period+"\nMotif : "+(payload.motif||"—")))return;
   try{
    const {error}=await GSMOSupabase.from("gsmo_payroll_adjustments").insert(payload);if(error)throw error;
    msg.className="success";msg.textContent="Ajustement enregistré.";document.getElementById("payAdjAmount").value="";document.getElementById("payAdjReason").value="";
@@ -1112,7 +1113,7 @@ async function centralCashScreen(el){
    amount=Number(prompt('Nouveau montant positif :',oldAmount));if(!Number.isFinite(amount)||amount<=0){alert('Montant invalide. Aucune modification effectuée.');return;}
    currency=(prompt('Devise : CDF ou USD','CDF')||'').trim().toUpperCase();if(!['CDF','USD'].includes(currency)){alert('Devise invalide. Aucune modification effectuée.');return;}
    const allowed=Object.keys(typeLabels);type=(prompt('Type exact : '+allowed.join(', '),'depot')||'').trim();if(!allowed.includes(type)){alert('Type invalide. Aucune modification effectuée.');return;}
-   motif=prompt('Nouveau motif :','Modification demandée par le Patron');if(motif===null)return;motif=motif.trim();
+   motif=prompt('Nouveau motif :','Modification demandée par le Patron');if(motif===null)return;motif=motif.trim();if(!motif){alert('Motif obligatoire.');return;}if(!confirm('Confirmer le remplacement de ce mouvement de caisse ?\nMontant : '+amount+' '+currency+'\nType : '+type+'\nMotif : '+motif))return;
   }else{
    if(!confirm('Confirmer : '+labels[action]+' ? Une contre-écriture sera créée et l’historique sera conservé.'))return;
    motif=prompt('Motif obligatoire de cette opération :');if(motif===null)return;motif=motif.trim();if(!motif){alert('Le motif est obligatoire. Aucune opération effectuée.');return;}
@@ -2418,6 +2419,7 @@ show=function(s){
        const lineTotal=x.quantity*price;total+=lineTotal;
        return {product_id:p.id,quantity:x.quantity,unit_price:price,total:lineTotal};
      });
+     if(!confirm('Confirmer l’envoi de cette commande au Patron ?\nArticles : '+lines.length+'\nTotal : '+total+' CDF\nLa commande sera transmise pour traitement.'))return;
      const requestId=makeId();
      if(!navigator.onLine){
        const q=readQueue();
@@ -2596,7 +2598,7 @@ show=function(s){
        '<button type="button" class="btn light full" id="v44RefreshOrders">ACTUALISER LES COMMANDES</button>';
      el.querySelectorAll('[data-v44-save]').forEach(btn=>btn.onclick=async()=>{
        const id=btn.getAttribute('data-v44-save'),select=$('v44status_'+id),status=select?.value;
-       if(!status)return;
+       if(!status)return;if(!confirm('Confirmer le changement du statut de la commande #'+String(id).slice(0,8)+' en « '+status+' » ?'))return;
        btn.disabled=true;const msg=$('v44OrderMessage');if(msg){msg.className='notice';msg.textContent='Mise à jour du statut…';}
        try{
          const {data,error}=await client.from('orders').update({statut:status}).eq('id',id).select('id,statut').single();
@@ -2728,6 +2730,7 @@ show=function(s){
     const ouverture=$('gsmoOpen').value,cloture=$('gsmoClose').value;
     if(!ouverture||!cloture||ouverture>=cloture){msg.textContent='Erreur : la clôture doit être après l’ouverture.';return;}
     if(!jours.length){msg.textContent='Sélectionnez au moins un jour de travail.';return;}
+    if(!confirm('Confirmer les nouveaux horaires ?\nOuverture : '+ouverture+'\nClôture : '+cloture+'\nJours : '+jours.join(', ')))return;
     b.disabled=true;msg.textContent='Enregistrement…';
     try{const {data,error}=await sb.rpc('gsmo_enregistrer_horaires',{p_heure_ouverture:ouverture,p_heure_cloture:cloture,p_jours_travail:jours});if(error)throw error;const result=typeof data==='string'?JSON.parse(data):data;if(result?.succes===false)throw new Error(result.message||'Enregistrement refusé.');msg.textContent='Horaires enregistrés avec succès.';}
     catch(e){msg.textContent='Erreur : '+(e.message||e);}
