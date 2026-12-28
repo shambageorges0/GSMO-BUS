@@ -113,7 +113,7 @@
  window.buildNav=function(){if(typeof previousBuild==='function')previousBuild.apply(this,arguments);addNav();};
  function startLive(){
   const client=sb();if(!client||liveChannel)return;
-  liveChannel=client.channel('gsmo-marketing-publications-live').on('postgres_changes',{event:'*',schema:'public',table:'marketing_publications'},()=>{clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>{renderPublic();if(manager()&&window.location){}},250);}).subscribe();
+  liveChannel=client.channel('gsmo-marketing-publications-live').on('postgres_changes',{event:'*',schema:'public',table:'marketing_publications'},()=>{clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>{renderPublic();if(manager()&&document.getElementById('mktList'))window.show('marketingCenter');},250);}).subscribe();
  }
  window.addEventListener('gsmo:session',()=>{addNav();renderPublic();startLive();});
  window.addEventListener('focus',()=>{if(me())renderPublic();});
