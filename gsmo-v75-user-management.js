@@ -84,7 +84,7 @@
   $('g78Create').onclick=async()=>{
    const name=$('g78Name').value.trim(),email=$('g78Email').value.trim(),password=$('g78Password').value,role=$('g78Role').value;
    if(!name||!email||password.length<8){message($('g78CreateMsg'),'Complétez le nom, l’e-mail et un mot de passe de 8 caractères minimum.','error');return;}
-   $('g78Create').disabled=true;message($('g78CreateMsg'),'Création sécurisée en cours…');
+   if(!window.confirm('Confirmez-vous la création de ce compte ?\\n\\nNom : '+name+'\\nE-mail : '+email+'\\nRôle : '+role+'\\n\\nLe compte sera créé uniquement après votre confirmation.'))return;\n   $('g78Create').disabled=true;message($('g78CreateMsg'),'Création sécurisée en cours…');
    try{await invoke({action:'create',name,email,password,role});message($('g78CreateMsg'),'Compte créé. Remettez les identifiants provisoires à son titulaire de façon privée.','success');$('g78Name').value='';$('g78Email').value='';$('g78Password').value='';await load();}
    catch(e){message($('g78CreateMsg'),'Échec : '+e.message,'error');}
    finally{$('g78Create').disabled=false;}
