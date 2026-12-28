@@ -3,7 +3,7 @@
  'use strict';
  const sb=()=>window.GSMOSupabase;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const labels={vendeur:'Vendeur',associe:'Associé',client:'Client'};
+ const labels={vendeur:'Vendeur',associe:'Associé',client:'Client',marketing:'Chargé de marketing'};
  async function invoke(body){
   const client=sb();if(!client)throw Error('Connexion Supabase indisponible.');
   const {data,error}=await client.functions.invoke('gsmo-admin-users',{body});
@@ -24,7 +24,7 @@
    <label>Nom complet</label><input id="g78Name" class="input" placeholder="Nom et prénom" autocomplete="name">
    <label>Adresse e-mail / identifiant</label><input id="g78Email" class="input" type="email" placeholder="nom@exemple.com" autocomplete="email">
    <label>Mot de passe provisoire (8 caractères minimum)</label><input id="g78Password" class="input" type="password" minlength="8" autocomplete="new-password">
-   <label>Type de compte</label><select id="g78Role" class="input"><option value="vendeur">Vendeur</option><option value="client">Client</option><option value="associe">Associé</option></select>
+   <label>Type de compte</label><select id="g78Role" class="input"><option value="vendeur">Vendeur</option><option value="client">Client</option><option value="associe">Associé</option><option value="marketing">Chargé de marketing</option></select>
    <button class="btn full" id="g78Create">CRÉER LE COMPTE</button><p id="g78CreateMsg" aria-live="polite"></p>
    <hr>
    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h4>Comptes existants</h4><button type="button" class="btn light" id="g78Refresh">ACTUALISER</button></div>
