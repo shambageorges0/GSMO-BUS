@@ -35,7 +35,7 @@
     <input id="g78EditId" type="hidden">
     <label>Nom complet</label><input id="g78EditName" class="input">
     <label>Nouvelle adresse e-mail / identifiant</label><input id="g78EditEmail" class="input" type="email">
-    <label>Nouveau rôle</label><select id="g78EditRole" class="input"><option value="vendeur">Vendeur</option><option value="client">Client</option><option value="associe">Associé</option></select>
+    <label>Nouveau rôle</label><select id="g78EditRole" class="input"><option value="vendeur">Vendeur</option><option value="client">Client</option><option value="associe">Associé</option><option value="marketing">Chargé de marketing</option></select>
     <label>Nouveau mot de passe (facultatif)</label><input id="g78EditPassword" class="input" type="password" minlength="8" autocomplete="new-password" placeholder="Laisser vide pour ne pas changer">
     <div class="actions"><button type="button" class="btn" id="g78SaveEdit">ENREGISTRER LES MODIFICATIONS</button><button type="button" class="btn light" id="g78CancelEdit">ANNULER</button></div>
     <p id="g78EditMsg" aria-live="polite"></p>
