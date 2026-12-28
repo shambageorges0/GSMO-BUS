@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "GSMO/BUS BUSINESS",
+  "short_name": "GSMO/BUS",
+  "description": "Gestion centralisée GSMO/BUS — Qualité • Fiabilité • Engagement",
+  "lang": "fr",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#f2f6fb",
+  "theme_color": "#082b5c",
+  "icons": [
+    {
+      "src": "./icons/gsmo-app.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
