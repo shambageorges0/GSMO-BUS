@@ -414,7 +414,7 @@ function renderProducts(v){
  document.getElementById("addProduct").onclick=()=>{
   let name=document.getElementById("pname").value.trim(),buy=+document.getElementById("pbuy").value,qty=+document.getElementById("pqty").value;
   if(!name||buy<0||qty<0||!Number.isFinite(buy)||!Number.isFinite(qty)){document.getElementById("productMsg").textContent="Remplissez correctement le nom, le prix et la quantité.";return}
-  products.push({name,cat:document.getElementById("pcat").value.trim(),buy,qty,opening:qty,lost:0,sold:0,transport:0,photoUrl:""});
+  const cat=document.getElementById("pcat").value.trim();if(!confirm("Confirmer la création de ce produit ?\\nNom : "+name+"\\nCatégorie : "+cat+"\\nPrix d’achat : "+buy+" CDF\\nQuantité : "+qty))return;products.push({name,cat,buy,qty,opening:qty,lost:0,sold:0,transport:0,photoUrl:""});
   save();renderProducts(v);
  };
  const choose=document.getElementById("gsmoChoosePhoto"),take=document.getElementById("gsmoTakePhoto");
@@ -1263,7 +1263,7 @@ show=function(s){
    el.querySelectorAll("[data-order]").forEach(btn=>btn.onclick=()=>{
      const i=Number(btn.dataset.order),p=rows[i],q=Number(el.querySelector("#gsmoOrderQty"+i).value);
      if(!p||!Number.isInteger(q)||q<1){alert("Quantité invalide.");return}
-     const a=read(keys.orders);const order={id:"CMD"+current.uid+"_"+Date.now(),clientUid:current.uid,client:current.email,product:p.name,productCode:p.code||"",qty:q,price:Number(p.sell||0),total:q*Number(p.sell||0),status:"En attente",date:new Date().toLocaleString("fr-FR"),iso:new Date().toISOString()};a.push(order);localStorage.setItem(keys.orders,JSON.stringify(a));publish({orders:a});alert("Commande envoyée au Patron.");
+     if(!confirm("Confirmer la commande ?\\nProduit : "+p.name+"\\nQuantité : "+q+"\\nTotal : "+(q*Number(p.sell||0))+" CDF"))return;const a=read(keys.orders);const order={id:"CMD"+current.uid+"_"+Date.now(),clientUid:current.uid,client:current.email,product:p.name,productCode:p.code||"",qty:q,price:Number(p.sell||0),total:q*Number(p.sell||0),status:"En attente",date:new Date().toLocaleString("fr-FR"),iso:new Date().toISOString()};a.push(order);localStorage.setItem(keys.orders,JSON.stringify(a));publish({orders:a});alert("Commande envoyée au Patron.");
    });
  }
  function renderOrders(el,isPatron){
@@ -3195,6 +3195,7 @@ function calendar(el){
    const name=$("gcalName").value.trim();
    const date=$("gcalDate").value;
    if(!name||!date){alert("Indiquez le nom et la date.");return}
+   if(!confirm("Confirmer l’ajout de l’événement « "+name+" » le "+date+" ?"))return;
    const events=read();
    events.push({
     id:Date.now().toString(),
@@ -3236,6 +3237,7 @@ function converter(el){
  $("gconvSave").onclick=()=>{
   const r=Number($("gconvRate").value);
   if(r<=0){alert("Taux invalide.");return}
+  if(!confirm("Confirmer l’enregistrement du taux de conversion "+r+" CDF pour 1 USD ?"))return;
   localStorage.setItem("gsmo_tool_rate",String(r));
   alert("Taux enregistré pour le convertisseur.");
   update();
