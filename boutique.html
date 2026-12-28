@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boutique GSMO/BUS — Publicités, produits et stock</title>
+<meta name="description" content="Découvrez les publicités, les produits et les disponibilités de GSMO/BUS. Consultez notre boutique et contactez-nous pour commander.">
+<meta property="og:type" content="website"><meta property="og:title" content="Boutique publique GSMO/BUS"><meta property="og:description" content="Découvrez nos offres, produits et disponibilités.">
+<meta property="og:url" content="https://gsmo-bus.onrender.com/boutique.html">
+<meta name="theme-color" content="#082b5c">
+<link rel="icon" href="./icons/gsmo-app.svg"><link rel="manifest" href="./manifest.webmanifest">
+<style>
+:root{--navy:#082b5c;--blue:#075eaa;--cyan:#22b8df;--magenta:#d900b8;--bg:#f2f6fb;--ink:#17263b;--muted:#64748b;--line:#d9e3ef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,sans-serif}
+header{background:linear-gradient(120deg,var(--navy),#07599a);color:white;padding:14px 16px;border-bottom:4px solid var(--cyan)}
+.head{max-width:1050px;margin:auto;display:flex;align-items:center;gap:12px}.head img{width:54px;height:54px;background:white;border-radius:12px;padding:4px}.head h1{font-size:19px;margin:0}.head p{font-size:11px;margin:5px 0 0;color:#d7efff}
+main{max-width:1050px;margin:18px auto;padding:0 13px 45px}.hero,.panel,.ad,.product{background:white;border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 3px 14px #082b5c0c}
+.hero{padding:20px;background:linear-gradient(135deg,#fff,#e9f7ff)}.hero h2{margin:0 0 8px;color:var(--navy)}.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}.btn{border:0;border-radius:9px;padding:11px 14px;font-weight:700;background:var(--blue);color:white;text-decoration:none;display:inline-block;cursor:pointer}.btn.alt{background:#e7f5fc;color:var(--navy);border:1px solid #c8e5f5}.btn.pink{background:var(--magenta)}
+h2.section{font-size:19px;color:var(--navy);margin:22px 0 10px}.ads{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}.ad img{width:100%;max-height:230px;object-fit:cover;display:block}.ad-body{padding:13px}.ad h3{margin:0 0 7px;color:var(--navy)}.ad p{white-space:pre-wrap;line-height:1.45;font-size:14px}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.product img{width:100%;height:180px;object-fit:cover;background:#eef3f8}.product-body{padding:12px}.product h3{margin:0 0 7px;color:var(--navy)}.price{font-size:18px;font-weight:800;color:var(--blue)}.stock{font-size:12px;color:var(--muted)}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#e8f6ee;color:#17653b;font-size:11px;font-weight:700}.pill.out{background:#fff0f0;color:#a32d2d}
+.panel{padding:13px;margin-top:18px}.share{display:flex;gap:8px;flex-wrap:wrap}.status{font-size:12px;color:var(--muted);min-height:18px}
+footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
+@media(max-width:480px){.head h1{font-size:16px}.hero{padding:15px}.btn{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div class="head"><img src="./icons/gsmo-app.svg" alt="Logo GSMO/BUS"><div><h1>GSMO/BUS BUSINESS</h1><p>QUALITÉ • FIABILITÉ • ENGAGEMENT</p></div></div></header>
+<main>
+<section class="hero"><h2>Bienvenue dans la boutique publique GSMO/BUS</h2><p>Découvrez nos offres, nos produits et les disponibilités du stock. Cette page est accessible à tous, sans création de compte et sans installation de l’application.</p><div class="actions"><a class="btn" href="#catalogue">VISITER LA BOUTIQUE</a><a class="btn alt" href="#publicites">VOIR LES PUBLICITÉS</a><a class="btn alt" href="./">ESPACE UTILISATEURS</a></div></section>
+<section id="publicites"><h2 class="section">📢 Publicités et actualités</h2><div id="ads" class="ads"><p class="muted">Chargement des publicités…</p></div></section>
+<section id="catalogue"><h2 class="section">🛍️ Boutique — Catalogue et stock</h2><p class="muted">Les prix affichés sont les prix de vente publics. Les quantités correspondent à la disponibilité déclarée dans le stock GSMO/BUS.</p><div id="products" class="products"><p class="muted">Chargement du catalogue…</p></div></section>
+<section class="panel"><h2 class="section" style="margin-top:2px">Partager la boutique GSMO/BUS</h2><p class="muted">Envoyez le lien public à vos clients, partenaires et contacts.</p><div class="share"><button class="btn" id="shareNative">PARTAGER LE LIEN</button><a class="btn alt" id="shareWhatsApp" target="_blank" rel="noopener">WHATSAPP</a><a class="btn alt" id="shareFacebook" target="_blank" rel="noopener">FACEBOOK</a><a class="btn alt" id="shareViber">VIBER</a><button class="btn alt" id="copyLink">COPIER LE LIEN</button></div><p id="shareStatus" class="status" aria-live="polite"></p></section>
+<section class="panel"><h2 class="section" style="margin-top:2px">Vous souhaitez commander ?</h2><p class="muted">La consultation est publique. Pour enregistrer une commande, vous serez redirigé vers l’espace sécurisé afin de vous connecter avec votre compte Patron, Vendeur, Associé ou Client.</p><a class="btn pink" href="./">SE CONNECTER POUR COMMANDER</a></section>
+</main><footer>© GSMO/BUS BUSINESS — Qualité • Fiabilité • Engagement</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./gsmo-public-store.js?v=1" defer></script>
+</body></html>
