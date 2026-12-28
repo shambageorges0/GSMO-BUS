@@ -17,6 +17,7 @@ function addNav(){
 }
 function mediaMarkup(a){
  const url=safeUrl(a.media_url||a.image_url),type=a.media_type||'image',title=esc(a.titre),name=esc(a.media_name||a.titre);
+ if(type==='slide'){let slides=[];try{slides=JSON.parse(a.media_url||'[]')}catch(_){slides=[]}if(Array.isArray(slides)&&slides.length)return '<div class="gsmo-ad-slides" style="display:flex;gap:8px;overflow-x:auto;padding:8px">'+slides.map((s,i)=>'<img src="'+esc(safeUrl(s.url))+'" alt="Diapositive '+(i+1)+'" style="flex:0 0 85%;width:85%;height:180px;object-fit:contain;background:#eef3f8;border-radius:8px">').join('')+'</div>';}
  if(type==='text'||type==='animated_text'||type==='page'){
   const cls=type==='animated_text'&&a.animation_style!=='none'?'gsmo-ad-animated':'';
   return '<div class="gsmo-ad-reading '+cls+'"><div class="gsmo-ad-copy">'+esc(a.contenu||a.description||'')+'</div></div>';
