@@ -53,13 +53,13 @@ input,textarea,select{width:100%;border:1px solid #b9c9d9;border-radius:10px;pad
 const URL='https://nsaliuphpysibgostgrh.supabase.co',KEY='sb_publishable_hz2KrMEyXpxBX0h1nQQ8mA_aRGdDsh9';
 const client=window.supabase.createClient(URL,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),pre=params.get('commande');
-let catalog=[];
+let catalog=[],qtyState={};if(pre)qtyState[pre]=1;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>Number(v||0).toLocaleString('fr-FR',{maximumFractionDigits:2})+' CDF';
-function selected(){return catalog.map(p=>({product_id:p.id,quantity:Number($('qty_'+p.id)?.value||0)})).filter(x=>x.quantity>0)}
+function selected(){return catalog.map(p=>({product_id:p.id,quantity:Number(qtyState[p.id]||0)})).filter(x=>x.quantity>0)}
 function draw(list=catalog){
- $('products').innerHTML=list.map(p=>'<div class="product">'+(p.photo_url?'<img src="'+esc(p.photo_url)+'" alt="">':'<div style="width:58px;height:58px;background:#eef3f8;border-radius:8px;display:grid;place-items:center">📦</div>')+'<div><b>'+esc(p.nom)+'</b><small>'+money(p.prix_vente)+' · Stock : '+Number(p.quantite||0)+'</small></div><input id="qty_'+esc(p.id)+'" data-product-qty="'+esc(p.id)+'" type="number" min="0" max="'+Number(p.quantite||0)+'" step="0.01" value="'+(p.id===pre?1:0)+'" aria-label="Quantité pour '+esc(p.nom)+'" '+(Number(p.quantite||0)<=0?'disabled':'')+'></div>').join('')||'<p class="muted">Aucun produit disponible actuellement.</p>';
- $('products').querySelectorAll('[data-product-qty]').forEach(x=>x.addEventListener('input',summary));summary();
+ $('products').innerHTML=list.map(p=>'<div class="product">'+(p.photo_url?'<img src="'+esc(p.photo_url)+'" alt="">':'<div style="width:58px;height:58px;background:#eef3f8;border-radius:8px;display:grid;place-items:center">📦</div>')+'<div><b>'+esc(p.nom)+'</b><small>'+money(p.prix_vente)+' · Stock : '+Number(p.quantite||0)+'</small></div><input id="qty_'+esc(p.id)+'" data-product-qty="'+esc(p.id)+'" type="number" min="0" max="'+Number(p.quantite||0)+'" step="0.01" value="'+Number(qtyState[p.id]||0)+'" aria-label="Quantité pour '+esc(p.nom)+'" '+(Number(p.quantite||0)<=0?'disabled':'')+'></div>').join('')||'<p class="muted">Aucun produit disponible actuellement.</p>';
+ $('products').querySelectorAll('[data-product-qty]').forEach(x=>x.addEventListener('input',()=>{qtyState[x.dataset.productQty]=Number(x.value||0);summary()}));summary();
 }
 function summary(){
  const chosen=selected();let total=0,qty=0;chosen.forEach(x=>{const p=catalog.find(y=>y.id===x.product_id);if(p){qty+=x.quantity;total+=x.quantity*Number(p.prix_vente||0)}});
