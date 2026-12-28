@@ -19,7 +19,7 @@ function media(a){
  if(!url)return a.image_url?'<img src="'+esc(safeUrl(a.image_url))+'" alt="'+title+'" loading="lazy">':'';
  if(type==='video')return '<video class="ad-video" controls playsinline preload="metadata" poster="'+esc(safeUrl(a.image_url))+'"><source src="'+esc(url)+'" type="'+esc(a.media_mime||'video/mp4')+'">Votre navigateur ne peut pas lire cette vidéo.</video>';
  if(type==='audio')return '<div class="ad-audio"><b>🎧 '+name+'</b><audio controls preload="metadata"><source src="'+esc(url)+'" type="'+esc(a.media_mime||'audio/mpeg')+'">Audio non pris en charge.</audio></div>';
- if(type==='slide'||type==='document'){
+ if(type==='slide'){let slides=[];try{slides=JSON.parse(a.media_url||'[]')}catch(_){slides=[]}if(Array.isArray(slides)&&slides.length)return '<div class="ad-slideshow" aria-label="Diaporama publicitaire">'+slides.map((s,i)=>'<figure><img src="'+esc(safeUrl(s.url))+'" alt="Diapositive '+(i+1)+'" loading="lazy"><figcaption>Diapositive '+(i+1)+' / '+slides.length+'</figcaption></figure>').join('')+'</div>'; }\n if(type==='slide'||type==='document'){
   const pdf=(a.media_mime||'').toLowerCase()==='application/pdf'||url.toLowerCase().split('?')[0].endsWith('.pdf');
   return pdf?'<div class="ad-doc"><iframe title="'+title+'" src="'+esc(url)+'#toolbar=1&navpanes=0" loading="lazy"></iframe><a class="btn alt" href="'+esc(url)+'" target="_blank" rel="noopener">OUVRIR / TÉLÉCHARGER LE PDF</a></div>':'<div class="ad-doc"><p>📄 '+name+'</p><a class="btn alt" href="'+esc(url)+'" target="_blank" rel="noopener">OUVRIR / TÉLÉCHARGER '+(type==='slide'?'LES DIAPOSITIVES':'LE DOCUMENT')+'</a></div>';
  }
