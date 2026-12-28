@@ -40,7 +40,7 @@ async function showOrder(){
    if(rpcError)throw rpcError;
    const order=Array.isArray(result)?result[0]:result;
    status.innerHTML='Commande enregistrée. Référence : <b>'+esc(order.order_id||'GSMO')+'</b>. Le Patron pourra la consulter et la traiter.';
-   button.textContent='COMMANDE ENREGISTRÉE';button.disabled=true;
+   button.textContent='COMMANDE ENREGISTRÉE';button.disabled=true;history.replaceState({},'',location.pathname);
   }catch(e){status.textContent='Commande non enregistrée : '+(e.message||e);}
   finally{loading=false;if(!status.textContent.includes('Commande enregistrée'))button.disabled=false;}
  };
