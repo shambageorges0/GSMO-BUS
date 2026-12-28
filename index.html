@@ -454,7 +454,7 @@ function renderProducts(v){
    if(uploadError)throw uploadError;
    const {data:urlData}=GSMOSupabase.storage.from("gsmo-product-photos").getPublicUrl(path);
    const photoUrl=urlData&&urlData.publicUrl;if(!photoUrl)throw new Error("URL de la photo introuvable.");
-   const {error:updateError}=await GSMOSupabase.from("products").update({photo_url:photoUrl}).eq("id",product.id);
+   if(!confirm('Confirmer l’enregistrement de la photo pour « '+product.name+' » ?')){await GSMOSupabase.storage.from('gsmo-product-photos').remove([path]);return;}const {error:updateError}=await GSMOSupabase.from("products").update({photo_url:photoUrl}).eq("id",product.id);
    if(updateError)throw updateError;
    product.photoUrl=photoUrl;save();selectedPhotoFile=null;savePhoto.disabled=true;
    preview.innerHTML='<img src="'+esc(photoUrl)+'" alt="Photo enregistrée" style="width:120px;height:120px;object-fit:cover;border-radius:10px">';
@@ -1269,7 +1269,7 @@ show=function(s){
  function renderOrders(el,isPatron){
    const rows=read(keys.orders).filter(x=>isPatron||x.clientUid===current?.uid).slice().reverse();
    el.innerHTML=`<h3>${isPatron?"Commandes des clients":"Mes commandes"}</h3>${rows.map((o,i)=>`<div class="g9card"><b>${String(o.product||"Commande")}</b><p>Client : ${String(o.client||"")} · Quantité : ${Number(o.qty||0)}</p><p>Total : ${Number(o.total||0).toLocaleString("fr-FR")} CDF · État : <b>${String(o.status||"En attente")}</b></p>${isPatron?`<select data-status="${i}"><option ${o.status==="En attente"?"selected":""}>En attente</option><option ${o.status==="Confirmée"?"selected":""}>Confirmée</option><option ${o.status==="Prête"?"selected":""}>Prête</option><option ${o.status==="Livrée"?"selected":""}>Livrée</option><option ${o.status==="Refusée"?"selected":""}>Refusée</option></select>`:""}</div>`).join("")||"<p>Aucune commande.</p>"}`;
-   if(isPatron)el.querySelectorAll("[data-status]").forEach(sel=>sel.onchange=()=>{const idx=Number(sel.dataset.status),o=rows[idx],all=read(keys.orders),pos=all.findIndex(x=>x.id===o.id);if(pos>=0){all[pos]={...all[pos],status:sel.value,updatedAt:new Date().toISOString()};localStorage.setItem(keys.orders,JSON.stringify(all));publish({orders:all});}});
+   if(isPatron)el.querySelectorAll("[data-status]").forEach(sel=>sel.onchange=()=>{const idx=Number(sel.dataset.status),o=rows[idx],all=read(keys.orders),pos=all.findIndex(x=>x.id===o.id);if(pos>=0){if(!confirm('Confirmer le changement de statut de la commande de « '+o.product+' » en « '+sel.value+' » ?')){sel.value=o.status;return;}all[pos]={...all[pos],status:sel.value,updatedAt:new Date().toISOString()};localStorage.setItem(keys.orders,JSON.stringify(all));publish({orders:all});}});
  }
  function renderSales(el,isPatron){
    const rows=read(keys.sales).filter(x=>isPatron||x.sellerUid===current?.uid).slice().reverse();
@@ -1551,7 +1551,7 @@ show=function(s){
      taux_perte:num29(p.taux_perte),taux_ecoulement:num29(p.taux_ecoulement),
      code_qr:p.codeQr||null,code_barres:p.codeBarres||null
    };
-   const {data,error:insertError}=await sb.from('products').insert(payload).select('id,quantite').single();
+   if(!confirm('Le produit « '+payload.nom+' » n’a pas encore de fiche Supabase. Confirmer la création de cette fiche ?\\nPrix d’achat : '+payload.prix_achat+' CDF\\nPrix de vente : '+payload.prix_vente+' CDF\\nStock : '+payload.quantite))throw new Error('Création de la fiche annulée par le Patron.');const {data,error:insertError}=await sb.from('products').insert(payload).select('id,quantite').single();
    if(insertError) throw insertError;
    p.id=data.id;p.qty=num29(data.quantite);
    if(typeof write==='function' && typeof KEYS!=='undefined') write(KEYS.products,products);
@@ -1675,6 +1675,7 @@ show=function(s){
      const total = qty * price;
      if (paid < 0) return status29(target,'Le montant remis ne peut pas être négatif.',true);
      if (paid < total && (!client || !due)) return status29(target,'Pour une vente à crédit, indiquez le nom du client et la date limite de paiement.',true);
+     if(!confirm('Confirmer cette vente ?\\nProduit : '+p.name+'\\nQuantité : '+qty+'\\nPrix unitaire : '+price+' CDF\\nTotal : '+total+' CDF\\nPayé : '+paid+' CDF\\nReste à payer : '+Math.max(0,total-paid)+' CDF\\nClient : '+(client||'—')))return;
      const button = $('gsmo29Save');
      button.disabled = true; button.textContent = 'ENREGISTREMENT…';
      try {
@@ -1744,7 +1745,7 @@ show=function(s){
      const reference = host.querySelector('#gsmo29Reference').value.trim() || null;
      const current = user();
      if (amount <= 0 || amount > num29(row.reste_a_payer)) { host.querySelector('#gsmo29PayMessage').textContent='Montant invalide ou supérieur au solde.'; return; }
-     const button = host.querySelector('#gsmo29ConfirmPay'); button.disabled = true;
+     if(!confirm('Confirmer l’encaissement de '+amount+' '+row.devise+' pour le client « '+row.client_name+' » ?\\nMode : '+method+'\\nRéférence : '+(reference||'—')))return;const button = host.querySelector('#gsmo29ConfirmPay'); button.disabled = true;
      try {
        const {data,error} = await supa29().rpc('gsmo_register_sale_payment',{
          p_sale_id:row.sale_id,p_amount:amount,p_method:method,p_reference:reference,p_client_name:row.client_name
