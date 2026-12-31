@@ -35,6 +35,29 @@ jobs:
           grep -q "row?.type==='message'" gsmo-v72-notifications-calls.js
           grep -q "CHOISIR UN PRODUIT" gsmo-public-store.js
           grep -q 'file:///android_asset/index.html' android/app/src/main/java/cd/gsmo/bus/MainActivity.java
+      - name: Package current Web version
+        run: |
+          mkdir -p web-package/icons
+          cp index.html boutique.html inscription-client.html manifest.webmanifest web-package/
+          cp gsmo-*.js web-package/
+          cp icons/* web-package/icons/
+          cat > web-package/LISEZ-MOI.txt <<'EOF'
+          GSMO/BUS BUSINESS - VERSION WEB
+          Ce dossier contient la version Web actuelle du site.
+          Pour l'utiliser en ligne, il faut l'heberger sur un service HTTPS et conserver la configuration Supabase.
+          Le ZIP est une copie de sauvegarde des fichiers Web, pas un installateur Android.
+          Site en ligne : https://gsmo-bus.onrender.com
+          Boutique publique : https://gsmo-bus.onrender.com/boutique.html
+          Inscription client : https://gsmo-bus.onrender.com/inscription-client.html
+          EOF
+          (cd web-package && zip -qr ../GSMO-BUS-WEB-CURRENT.zip .)
+      - name: Upload Web ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: GSMO-BUS-WEB-CURRENT
+          path: GSMO-BUS-WEB-CURRENT.zip
+          if-no-files-found: error
+          retention-days: 30
       - name: Build APK
         working-directory: android
         run: gradle --no-daemon assembleDebug
