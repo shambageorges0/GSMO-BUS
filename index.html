@@ -1035,7 +1035,7 @@ function meeting(el){
  const result=document.getElementById("g9MeetingLink");
  startButton.onclick=()=>{
   const entered=(nameInput.value||"Réunion GSMO BUS").trim();
-  const slug=entered.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"Reunion-GSMO-BUS";
+  const slug=entered.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"Reunion-GSMO-BUS";
   const token=(window.crypto&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,"").slice(0,8):Math.random().toString(36).slice(2,10);
   const room="GSMOBUS-"+slug+"-"+token;
   const url="https://meet.jit.si/"+encodeURIComponent(room);
