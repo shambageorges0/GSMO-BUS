@@ -28,7 +28,7 @@ function media(a){
 }
 function cardAd(a){
  const link=safeUrl(a.lien_externe);
- return '<article class="ad">'+media(a)+'<div class="ad-body"><h3>'+esc(a.titre)+'</h3><p>'+esc(a.description||'')+'</p><div class="actions">'+(a.bouton_catalogue?'<a class="btn alt" href="#catalogue">VISITER LA BOUTIQUE</a>':'')+(a.bouton_commander?'<a class="btn" href="./?commande='+encodeURIComponent(a.id)+'">COMMANDER</a>':'')+(link?'<a class="btn alt" href="'+esc(link)+'" target="_blank" rel="noopener">EN SAVOIR PLUS</a>':'')+'</div></div></article>';
+ return '<article class="ad">'+media(a)+'<div class="ad-body"><h3>'+esc(a.titre)+'</h3><p>'+esc(a.description||'')+'</p><div class="actions">'+(a.bouton_catalogue?'<a class="btn alt" href="#catalogue">VISITER LA BOUTIQUE</a>':'')+(a.bouton_commander?'<a class="btn" href="#catalogue">CHOISIR UN PRODUIT</a>':'')+(link?'<a class="btn alt" href="'+esc(link)+'" target="_blank" rel="noopener">EN SAVOIR PLUS</a>':'')+'</div></div></article>';
 }
 function cardProduct(p){const qty=Number(p.quantite||0);return '<article class="product">'+(p.photo_url?'<img src="'+esc(safeUrl(p.photo_url))+'" alt="'+esc(p.nom)+'" loading="lazy">':'')+'<div class="product-body"><h3>'+esc(p.nom)+'</h3><div class="price">'+money(p.prix_vente)+'</div><p class="stock"><span class="pill '+(qty>0?'':'out')+'">'+(qty>0?'Disponible':'Rupture de stock')+'</span> '+(qty>0?'Quantité disponible : '+qty:'')+'</p><a class="btn pink" href="./?commande='+encodeURIComponent(p.id)+'">COMMANDER</a></div></article>'}
 async function load(){
