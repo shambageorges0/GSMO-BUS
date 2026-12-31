@@ -1,0 +1,40 @@
+name: Build GSMO BUS Android APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/android-apk.yml"
+      - "index.html"
+      - "gsmo-*.js"
+      - "boutique.html"
+      - "inscription-client.html"
+      - "manifest.webmanifest"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Copy GSMO web application into Android assets
+        run: |
+          mkdir -p android/app/src/main/assets/icons
+          cp index.html boutique.html inscription-client.html manifest.webmanifest android/app/src/main/assets/
+          cp gsmo-*.js android/app/src/main/assets/
+          cp icons/* android/app/src/main/assets/icons/
+      - name: Build APK
+        working-directory: android
+        run: gradle --no-daemon assembleDebug
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GSMO-BUS-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
