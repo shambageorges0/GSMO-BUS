@@ -53,6 +53,20 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme() == null ? "" : uri.getScheme();
+                // Les liens de commande de la boutique utilisent "./?commande=UUID".
+                // Dans les assets locaux, cela cible le dossier /android_asset/ :
+                // on le redirige explicitement vers index.html en conservant la commande.
+                if ("file".equals(scheme)) {
+                    String path = uri.getPath() == null ? "" : uri.getPath();
+                    if (path.equals("/android_asset/") || path.equals("/android_asset")) {
+                        String query = uri.getEncodedQuery();
+                        String target = "file:///android_asset/index.html" +
+                            (query == null || query.isEmpty() ? "" : "?" + query);
+                        view.loadUrl(target);
+                        return true;
+                    }
+                    return false;
+                }
                 if ("https".equals(scheme) || "http".equals(scheme)) {
                     String host = uri.getHost() == null ? "" : uri.getHost();
                     if (host.equals("gsmo-bus.onrender.com") || host.equals("nsaliuphpysibgostgrh.supabase.co") ||
