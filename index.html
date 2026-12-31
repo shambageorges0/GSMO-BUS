@@ -2990,7 +2990,7 @@ show=function(s){
  const priorShow=window.show;window.show=function(s){if(s==='messaging'||s==='voice')return render();if(typeof priorShow==='function')return priorShow.apply(this,arguments);};
  const priorBuild=window.buildNav;window.buildNav=function(){if(typeof priorBuild==='function')priorBuild.apply(this,arguments);const nav=$('nav'),u=me();if(!nav||!u)return;let b=nav.querySelector('[data-sec="messaging"]');if(!b){b=document.createElement('button');b.dataset.sec='messaging';b.textContent='Messagerie';nav.appendChild(b);}b.type='button';b.onclick=e=>{e.preventDefault();window.show('messaging');};};
  window.addEventListener('focus',()=>{if(window.GSMOSelectedAttachment59&&window.GSMOCurrentUser&&typeof section!=='undefined'&&section!=='messaging'){setTimeout(()=>{if(window.GSMOSelectedAttachment59&&window.GSMOCurrentUser)window.show('messaging');},350);}});
- window.GSMOMessagingV59={open:render,close:()=>{if(channel&&sb())sb().removeChannel(channel);channel=null;if(recorder&&recorder.state!=='inactive')recorder.stop();}};
+ window.GSMOMessagingV59={open:render,openConversation:async id=>{peer=String(id||'')||null;await render();},close:()=>{if(channel&&sb())sb().removeChannel(channel);channel=null;if(recorder&&recorder.state!=='inactive')recorder.stop();}};
 })();
 </script>
 
