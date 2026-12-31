@@ -28,6 +28,13 @@ jobs:
           cp index.html boutique.html inscription-client.html manifest.webmanifest android/app/src/main/assets/
           cp gsmo-*.js android/app/src/main/assets/
           cp icons/* android/app/src/main/assets/icons/
+      - name: Validate JavaScript and critical navigation
+        run: |
+          for file in gsmo-*.js; do node --check "$file"; done
+          grep -q "openConversation" index.html
+          grep -q "row?.type==='message'" gsmo-v72-notifications-calls.js
+          grep -q "CHOISIR UN PRODUIT" gsmo-public-store.js
+          grep -q 'file:///android_asset/index.html' android/app/src/main/java/cd/gsmo/bus/MainActivity.java
       - name: Build APK
         working-directory: android
         run: gradle --no-daemon assembleDebug
