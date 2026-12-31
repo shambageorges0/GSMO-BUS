@@ -1029,9 +1029,35 @@ function searchScreen(el){
  document.getElementById("g9Search").oninput=e=>render(e.target.value);render("");
 }
 function meeting(el){
- let id="gsmo-bus-"+Math.random().toString(36).slice(2,9);
- el.innerHTML=`<h3>Réunion audio / visioconférence</h3><p>Créer un salon de réunion à partager aux participants.</p><label>Nom de la réunion</label><input id="g9MeetingName" value="Réunion GSMO/BUS"><button class="btn full" id="g9StartMeeting">OUVRIR LE SALON DE RÉUNION</button><div id="g9MeetingLink"></div>${notice("La réunion utilise un service tiers (Jitsi Meet). Une connexion Internet et les autorisations caméra/microphone sont nécessaires. Ce salon n'est pas privé par défaut : partagez son lien uniquement avec les participants.")}`;
- document.getElementById("g9StartMeeting").onclick=()=>{let room="GSMOBUS-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,6);let url="https://meet.jit.si/"+room;document.getElementById("g9MeetingLink").innerHTML=`<p><a target="_blank" rel="noopener" href="${url}">Rejoindre la réunion audio/vidéo</a></p><button class="btn light" id="g9CopyMeeting">Copier le lien</button>`;document.getElementById("g9CopyMeeting").onclick=()=>navigator.clipboard?.writeText(url);window.open(url,"_blank","noopener")};
+ el.innerHTML=`<h3>Réunion audio / visioconférence</h3><p>Créer un salon de réunion à partager aux participants.</p><label>Nom de la réunion</label><input id="g9MeetingName" value="Réunion GSMO/BUS" maxlength="60" autocomplete="off"><button class="btn full" id="g9StartMeeting">OUVRIR LE SALON DE RÉUNION</button><div id="g9MeetingLink" aria-live="polite"></div>${notice("La réunion utilise un service tiers (Jitsi Meet). Une connexion Internet et les autorisations caméra/microphone sont nécessaires. Ce salon n'est pas privé par défaut : partagez son lien uniquement avec les participants.")}`;
+ const nameInput=document.getElementById("g9MeetingName");
+ const startButton=document.getElementById("g9StartMeeting");
+ const result=document.getElementById("g9MeetingLink");
+ startButton.onclick=()=>{
+  const entered=(nameInput.value||"Réunion GSMO BUS").trim();
+  const slug=entered.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"Reunion-GSMO-BUS";
+  const token=(window.crypto&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,"").slice(0,8):Math.random().toString(36).slice(2,10);
+  const room="GSMOBUS-"+slug+"-"+token;
+  const url="https://meet.jit.si/"+encodeURIComponent(room);
+  result.innerHTML="";
+  const info=document.createElement("p");
+  info.textContent="Salon créé : "+entered;
+  const link=document.createElement("a");
+  link.href=url;link.target="_blank";link.rel="noopener noreferrer";
+  link.textContent="Rejoindre la réunion audio/vidéo";
+  const linkLine=document.createElement("p");linkLine.appendChild(link);
+  const copy=document.createElement("button");
+  copy.className="btn light";copy.type="button";copy.textContent="Copier le lien";
+  copy.onclick=async()=>{
+   try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(url);copy.textContent="Lien copié";}
+    else{window.prompt("Copiez le lien de la réunion :",url);}
+   }catch(e){window.prompt("Copiez le lien de la réunion :",url);}
+  };
+  result.append(info,linkLine,copy);
+  const opened=window.open(url,"_blank");
+  if(!opened){info.textContent="Le salon est prêt. Si le navigateur bloque l'ouverture automatique, appuyez sur « Rejoindre la réunion audio/vidéo ».";}
+ };
 }
 function voiceScreen(el){
  el.innerHTML=`<h3>Message vocal</h3><p>Enregistrez un message avec le microphone de votre téléphone.</p><button class="btn" id="g9Record">DÉMARRER L'ENREGISTREMENT</button><button class="btn light" id="g9Stop" disabled>ARRÊTER</button><div id="g9VoiceResult"></div><h3>Messages enregistrés sur cet appareil</h3><div id="g9VoiceList"></div>${notice("Les enregistrements restent sur cet appareil. L'envoi à un autre utilisateur nécessite un serveur de stockage et une authentification, qui ne sont pas encore configurés.")}`;
