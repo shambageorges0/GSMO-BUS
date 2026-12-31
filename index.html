@@ -1029,34 +1029,38 @@ function searchScreen(el){
  document.getElementById("g9Search").oninput=e=>render(e.target.value);render("");
 }
 function meeting(el){
- el.innerHTML=`<h3>Réunion audio / visioconférence</h3><p>Créer un salon de réunion à partager aux participants.</p><label>Nom de la réunion</label><input id="g9MeetingName" value="Réunion GSMO/BUS" maxlength="60" autocomplete="off"><button class="btn full" id="g9StartMeeting">OUVRIR LE SALON DE RÉUNION</button><div id="g9MeetingLink" aria-live="polite"></div>${notice("La réunion utilise un service tiers (Jitsi Meet). Une connexion Internet et les autorisations caméra/microphone sont nécessaires. Ce salon n'est pas privé par défaut : partagez son lien uniquement avec les participants.")}`;
+ el.innerHTML=`<h3>Réunion audio / visioconférence</h3><p>Créez un salon audio/vidéo et partagez le même lien avec tous les participants.</p><label>Nom de la réunion</label><input id="g9MeetingName" value="Réunion GSMO/BUS" maxlength="60" autocomplete="off"><button class="btn full" id="g9StartMeeting" type="button">OUVRIR LE SALON DE RÉUNION</button><div id="g9MeetingLink" aria-live="polite"></div>${notice("Le salon utilise le service Jitsi Meet de secours meet.ffmuc.net, car meet.jit.si peut actuellement renvoyer une erreur 502. Une connexion Internet et les autorisations caméra/microphone sont nécessaires. Le salon n'est pas privé par défaut : partagez son lien uniquement avec les participants.")}`;
  const nameInput=document.getElementById("g9MeetingName");
  const startButton=document.getElementById("g9StartMeeting");
  const result=document.getElementById("g9MeetingLink");
  startButton.onclick=()=>{
-  const entered=(nameInput.value||"Réunion GSMO BUS").trim();
-  const slug=entered.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"Reunion-GSMO-BUS";
-  const token=(window.crypto&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,"").slice(0,8):Math.random().toString(36).slice(2,10);
+  const entered=(nameInput.value||"Réunion GSMO/BUS").trim()||"Réunion GSMO/BUS";
+  const slug=entered.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"Reunion-GSMO-BUS";
+  const token=(window.crypto&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,"").slice(0,12):Math.random().toString(36).slice(2,14);
   const room="GSMOBUS-"+slug+"-"+token;
-  const url="https://meet.jit.si/"+encodeURIComponent(room);
+  const url="https://meet.ffmuc.net/"+encodeURIComponent(room);
   result.innerHTML="";
   const info=document.createElement("p");
-  info.textContent="Salon créé : "+entered;
+  info.textContent="Salon prêt : "+entered;
   const link=document.createElement("a");
   link.href=url;link.target="_blank";link.rel="noopener noreferrer";
   link.textContent="Rejoindre la réunion audio/vidéo";
+  link.className="btn full";
   const linkLine=document.createElement("p");linkLine.appendChild(link);
   const copy=document.createElement("button");
-  copy.className="btn light";copy.type="button";copy.textContent="Copier le lien";
+  copy.className="btn light";copy.type="button";copy.textContent="Copier le lien pour les participants";
   copy.onclick=async()=>{
    try{
     if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(url);copy.textContent="Lien copié";}
     else{window.prompt("Copiez le lien de la réunion :",url);}
    }catch(e){window.prompt("Copiez le lien de la réunion :",url);}
   };
-  result.append(info,linkLine,copy);
+  const help=document.createElement("p");
+  help.className="muted";
+  help.textContent="Envoyez exactement ce même lien à chaque participant. Si le navigateur bloque l'ouverture automatique, utilisez le bouton « Rejoindre la réunion audio/vidéo ».";
+  result.append(info,linkLine,copy,help);
   const opened=window.open(url,"_blank");
-  if(!opened){info.textContent="Le salon est prêt. Si le navigateur bloque l'ouverture automatique, appuyez sur « Rejoindre la réunion audio/vidéo ».";}
+  if(!opened) info.textContent="Le salon est prêt. Appuyez sur le bouton ci-dessous pour entrer dans la réunion.";
  };
 }
 function voiceScreen(el){
