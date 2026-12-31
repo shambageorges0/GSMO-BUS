@@ -6,7 +6,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <application
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
-        android:label="GSMO/BUS BUSINESS"
+        android:label="GSMO/BUS BUSINESS · V2"
         android:usesCleartextTraffic="false"
         android:hardwareAccelerated="true"
         android:allowBackup="false">
