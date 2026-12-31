@@ -62,8 +62,7 @@ footer{text-align:center;color:#7a8aa0;font-size:11px;margin:20px 0}
 </section>
 <footer>GSMO/BUS BUSINESS · Gestion centralisée Supabase · Version 80 — fichier autonome — Stock, profils et mode hors connexion</footer>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';"></script>
 <script>
 const KEYS={products:"gsmobus_products_v2",budget:"gsmobus_budget_v2",settings:"gsmobus_settings_v2"};
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
