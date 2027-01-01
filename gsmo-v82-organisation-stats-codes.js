@@ -172,25 +172,26 @@
   }
   async function loadPeriod(){
    const rg=range($('v82FinPeriod').value),stats=$('v82FinStats'),journal=$('v82Journal');stats.textContent='Calcul des états…';journal.textContent='Lecture du journal…';
-   const [sr,ir,er,mr,pr]=await Promise.all([
+   const [sr,ir,er,mr]=await Promise.all([
     safe(client.from('sales').select('id,montant_total,devise,created_at,vendeur_id,numero_facture').gte('created_at',rg.from).lte('created_at',rg.to).order('created_at',{ascending:false})),
     safe(client.from('gsmo_caisse_mouvements_v53').select('type_operation,montant,devise,montant_signe,motif,statut,created_at').gte('created_at',rg.from).lte('created_at',rg.to).order('created_at',{ascending:false})),
     safe(client.from('expenses').select('montant,devise,categorie,description,created_at').gte('created_at',rg.from).lte('created_at',rg.to).order('created_at',{ascending:false})),
-    safe(client.from('stock_movements').select('movement_type,quantity,reason,created_at').gte('created_at',rg.from).lte('created_at',rg.to).order('created_at',{ascending:false})),
-    safe(client.from('sale_items').select('quantity,total,unit_price,prix_achat_unitaire,sale_id').limit(5000))
+    safe(client.from('stock_movements').select('movement_type,quantity,reason,created_at').gte('created_at',rg.from).lte('created_at',rg.to).order('created_at',{ascending:false}))
    ]);
    if(!sr.ok){stats.textContent='États commerciaux indisponibles : '+sr.error;return;}
    const sum=(a,k,c)=>a.filter(x=>String(x.devise||'CDF').toUpperCase()===c).reduce((s,x)=>s+num(x[k]),0);
    const cdf=sum(sr.data,'montant_total','CDF'),usd=sum(sr.data,'montant_total','USD');
    const expCdf=sum(er.data,'montant','CDF'),expUsd=sum(er.data,'montant','USD');
-   const salesIds=new Set(sr.data.map(x=>String(x.id)));
-   const saleItems=pr.ok?pr.data.filter(x=>salesIds.has(String(x.sale_id))):[];
-   const cogs=saleItems.reduce((s,x)=>s+num(x.prix_achat_unitaire)*num(x.quantity),0);
+   const salesIds=sr.data.map(x=>x.id);let saleItems=[],itemsOk=true,itemsError='';
+   for(let i=0;i<salesIds.length;i+=150){const batch=await safe(client.from('sale_items').select('quantity,total,unit_price,prix_achat_unitaire,sale_id').in('sale_id',salesIds.slice(i,i+150)));if(!batch.ok){itemsOk=false;itemsError=batch.error;break;}saleItems.push(...batch.data);}
+   const costRows=saleItems.filter(x=>x.prix_achat_unitaire!==null&&x.prix_achat_unitaire!==undefined&&num(x.prix_achat_unitaire)>0);
+   const missingCost=saleItems.length-costRows.length;
+   const cogs=costRows.reduce((s,x)=>s+num(x.prix_achat_unitaire)*num(x.quantity),0);
    const margin=cdf-cogs;
    const lossMoves=mr.data.filter(x=>/perte|casse|brise|avari|damage|loss/i.test(String(x.movement_type||'')+' '+String(x.reason||'')));
    stats.innerHTML='<div class="stats"><div class="stat"><small>Nombre de ventes</small><strong>'+sr.data.length+'</strong></div><div class="stat"><small>Chiffre d’affaires CDF</small><strong>'+money(cdf,'CDF')+'</strong></div><div class="stat"><small>Chiffre d’affaires USD</small><strong>'+money(usd,'USD')+'</strong></div><div class="stat"><small>Dépenses enregistrées CDF</small><strong>'+money(expCdf,'CDF')+'</strong></div><div class="stat"><small>Dépenses enregistrées USD</small><strong>'+money(expUsd,'USD')+'</strong></div><div class="stat"><small>Marge brute indicative CDF</small><strong>'+money(margin,'CDF')+'</strong></div><div class="stat"><small>Pertes / casses</small><strong>'+lossMoves.length+' mouvements</strong></div></div>'+
    '<p class="muted">La marge brute CDF est indicative : seuls les articles de vente dont le prix d’achat unitaire historique est renseigné sont pris en compte. Les ventes USD restent séparées. Les dépenses ne sont pas soustraites de la marge brute.</p>'+
-   '<p><b>Contrôle des sources :</b> journal de caisse '+(ir.ok?'disponible':'indisponible')+' ; dépenses '+(er.ok?'disponibles':'indisponibles')+' ; mouvements de stock '+(mr.ok?'disponibles':'indisponibles')+' ; détails des ventes '+(pr.ok?'disponibles':'incomplets')+'.</p>';
+   '<p><b>Contrôle des sources :</b> journal de caisse '+(ir.ok?'disponible':'indisponible')+' ; dépenses '+(er.ok?'disponibles':'indisponibles')+' ; mouvements de stock '+(mr.ok?'disponibles':'indisponibles')+' ; détails des ventes '+(itemsOk?'disponibles':'incomplets')+'.</p><p class="muted">Coûts d’achat historiques manquants : '+missingCost+' ligne(s). '+(itemsError?esc(itemsError):'')+'</p>';
    const entries=[];
    sr.data.forEach(x=>entries.push({date:x.created_at,type:'Vente',label:'Vente '+(x.numero_facture||x.id),amount:num(x.montant_total),currency:String(x.devise||'CDF').toUpperCase(),detail:'Vendeur : '+(x.vendeur_id||'non précisé')}));
    if(ir.ok)ir.data.filter(x=>x.statut==='active').forEach(x=>entries.push({date:x.created_at,type:'Caisse · '+x.type_operation,label:x.motif||x.type_operation,amount:num(x.montant_signe),currency:String(x.devise||'CDF').toUpperCase(),detail:'Mouvement de trésorerie validé'}));
