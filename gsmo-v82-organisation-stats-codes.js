@@ -139,5 +139,70 @@
  if(typeof oldShow==='function')window.show=function(s){if(s==='v82stats'){analytics($('view'));return;}if(s==='v82codes'){codes($('view'));return;}if(s==='v82archives'){archives($('view'));return;}return oldShow.apply(this,arguments);};
  const oldBuild2=window.buildNav;
  if(typeof oldBuild2==='function')window.buildNav=function(){oldBuild2.apply(this,arguments);if(!patron())return;const nav=$('nav');[['v82stats','Statistiques produits'],['v82codes','Codes QR / barres'],['v82archives','Archives']].forEach(([id,label])=>{if(nav.querySelector('[data-sec="'+id+'"]'))return;const b=document.createElement('button');b.type='button';b.dataset.sec=id;b.textContent=label;b.onclick=()=>window.show(id);nav.appendChild(b);});sortNav();};
- window.GSMOV82={sortProducts,analytics,codes,archives};
+
+
+ async function financialDashboard(host){
+  if(!patron()){host.innerHTML='<p>Accès réservé au Patron.</p>';return;}
+  host.innerHTML='<h3>Bilan financier de l’entreprise</h3><p class="muted">Calcul automatique à partir des écritures et fiches enregistrées dans GSMO/BUS. Les postes non enregistrés ne sont pas estimés.</p><div id="v82Balance" class="notice">Chargement du bilan…</div><h3>États commerciaux</h3><label>Période</label><select id="v82FinPeriod"><option value="day">Aujourd’hui</option><option value="week">7 derniers jours</option><option value="month" selected>Mois en cours</option><option value="year">Année en cours</option></select><div id="v82FinStats" class="notice">Chargement…</div><h3>Journal commercial et financier</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn light" id="v82JournalReload" type="button">ACTUALISER</button><button class="btn light" id="v82JournalPrint" type="button">IMPRIMER / PDF</button></div><div id="v82Journal" class="notice">Chargement du journal…</div>';
+  const client=sb();if(!client){$('v82Balance').textContent='Connexion Supabase indisponible.';return;}
+  $('v82FinPeriod').onchange=loadPeriod;$('v82JournalReload').onclick=loadPeriod;$('v82JournalPrint').onclick=()=>window.print();
+  const safe=async(q)=>{try{const r=await q;if(r.error)throw r.error;return {data:r.data||[],ok:true};}catch(e){return {data:[],ok:false,error:e.message||String(e)};}};
+  const money=(v,c)=>fmt(v)+' '+c;
+  async function loadBalance(){
+   const [cr,pr,lr]=await Promise.all([
+    safe(client.from('caisses').select('nom_caisse,devise,solde_initial,solde_actuel,statut').eq('statut','active')),
+    safe(client.from('products').select('id,nom,prix_achat,quantite')),
+    safe(client.from('loans').select('id,montant,devise,statut'))
+   ]);
+   if(!cr.ok||!pr.ok){$('v82Balance').textContent='Bilan incomplet : impossible de lire les caisses ou le stock. '+[cr.error,pr.error].filter(Boolean).join(' · ');return;}
+   const cash={CDF:0,USD:0};cr.data.forEach(x=>{const c=String(x.devise||'CDF').toUpperCase();if(cash[c]!==undefined)cash[c]+=num(x.solde_actuel);});
+   const stock=pr.data.reduce((s,p)=>s+num(p.prix_achat)*num(p.quantite),0);
+   const receivable={CDF:0,USD:0};let loansKnown=lr.ok;
+   if(lr.ok)lr.data.filter(x=>!/(rembours|annul|rejete|refuse|clotur)/i.test(String(x.statut||''))).forEach(x=>{const c=String(x.devise||'CDF').toUpperCase();if(receivable[c]!==undefined)receivable[c]+=num(x.montant);});
+   const html='<div class="stats"><div class="stat"><small>Trésorerie en caisse CDF</small><strong>'+money(cash.CDF,'CDF')+'</strong></div><div class="stat"><small>Trésorerie en caisse USD</small><strong>'+money(cash.USD,'USD')+'</strong></div><div class="stat"><small>Stock au prix d’achat*</small><strong>'+fmt(stock)+'</strong></div><div class="stat"><small>Créances / prêts clients enregistrés</small><strong>'+(loansKnown?money(receivable.CDF,'CDF')+' · '+money(receivable.USD,'USD'):'Non accessibles')+'</strong></div></div>'+
+    '<h4>Actifs identifiables</h4><ul><li>Disponibilités : '+money(cash.CDF,'CDF')+' et '+money(cash.USD,'USD')+'.</li><li>Stock : '+fmt(stock)+' (prix d’achat × quantités ; devise non enregistrée dans la fiche produit).</li><li>Créances clients : '+(loansKnown?money(receivable.CDF,'CDF')+' et '+money(receivable.USD,'USD'):'non vérifiables')+'.</li></ul>'+
+    '<h4>Passifs et obligations</h4><p>Les dettes fournisseurs, emprunts de l’entreprise et salaires restant dus ne sont pas actuellement établis par un registre comptable complet dans les données vérifiées. Ils ne sont donc pas chiffrés ici.</p>'+
+    '<p><b>Situation nette officielle : non calculable à ce stade.</b> Un total d’actifs ne suffit pas à produire un bilan fiable tant que tous les passifs ne sont pas enregistrés.</p>'+
+    '<p class="muted">*Valorisation indicative du stock. Les créances affichées reprennent les montants de la table « prêts » sans déduction des remboursements, car le statut et le rapprochement des paiements doivent être vérifiés avant de les présenter comme solde certain.</p>';
+   $('v82Balance').innerHTML=html;
+  }
+  function range(period){
+   const n=new Date(),s=new Date(n);if(period==='day')s.setHours(0,0,0,0);else if(period==='week'){s.setDate(s.getDate()-6);s.setHours(0,0,0,0);}else if(period==='month'){s.setDate(1);s.setHours(0,0,0,0);}else{s.setMonth(0,1);s.setHours(0,0,0,0);}
+   return {from:s.toISOString(),to:new Date(n.getTime()+1000).toISOString()};
+  }
+  async function loadPeriod(){
+   const rg=range($('v82FinPeriod').value),stats=$('v82FinStats'),journal=$('v82Journal');stats.textContent='Calcul des états…';journal.textContent='Lecture du journal…';
+   const [sr,ir,er,mr,pr]=await Promise.all([
+    safe(client.from('sales').select('id,montant_total,devise,created_at,vendeur_id,numero_facture').gte('created_at',rg.from).lte('created_at',rg.to).order('created_at',{ascending:false})),
+    safe(client.from('gsmo_caisse_mouvements_v53').select('type_operation,montant,devise,montant_signe,motif,statut,created_at').gte('created_at',rg.from).lte('created_at',rg.to).order('created_at',{ascending:false})),
+    safe(client.from('expenses').select('montant,devise,categorie,description,created_at').gte('created_at',rg.from).lte('created_at',rg.to).order('created_at',{ascending:false})),
+    safe(client.from('stock_movements').select('movement_type,quantity,reason,created_at').gte('created_at',rg.from).lte('created_at',rg.to).order('created_at',{ascending:false})),
+    safe(client.from('sale_items').select('quantity,total,unit_price,prix_achat_unitaire,sale_id').limit(5000))
+   ]);
+   if(!sr.ok){stats.textContent='États commerciaux indisponibles : '+sr.error;return;}
+   const sum=(a,k,c)=>a.filter(x=>String(x.devise||'CDF').toUpperCase()===c).reduce((s,x)=>s+num(x[k]),0);
+   const cdf=sum(sr.data,'montant_total','CDF'),usd=sum(sr.data,'montant_total','USD');
+   const expCdf=sum(er.data,'montant','CDF'),expUsd=sum(er.data,'montant','USD');
+   const salesIds=new Set(sr.data.map(x=>String(x.id)));
+   const saleItems=pr.ok?pr.data.filter(x=>salesIds.has(String(x.sale_id))):[];
+   const cogs=saleItems.reduce((s,x)=>s+num(x.prix_achat_unitaire)*num(x.quantity),0);
+   const margin=cdf-cogs;
+   const lossMoves=mr.data.filter(x=>/perte|casse|brise|avari|damage|loss/i.test(String(x.movement_type||'')+' '+String(x.reason||'')));
+   stats.innerHTML='<div class="stats"><div class="stat"><small>Nombre de ventes</small><strong>'+sr.data.length+'</strong></div><div class="stat"><small>Chiffre d’affaires CDF</small><strong>'+money(cdf,'CDF')+'</strong></div><div class="stat"><small>Chiffre d’affaires USD</small><strong>'+money(usd,'USD')+'</strong></div><div class="stat"><small>Dépenses enregistrées CDF</small><strong>'+money(expCdf,'CDF')+'</strong></div><div class="stat"><small>Dépenses enregistrées USD</small><strong>'+money(expUsd,'USD')+'</strong></div><div class="stat"><small>Marge brute indicative CDF</small><strong>'+money(margin,'CDF')+'</strong></div><div class="stat"><small>Pertes / casses</small><strong>'+lossMoves.length+' mouvements</strong></div></div>'+
+   '<p class="muted">La marge brute CDF est indicative : seuls les articles de vente dont le prix d’achat unitaire historique est renseigné sont pris en compte. Les ventes USD restent séparées. Les dépenses ne sont pas soustraites de la marge brute.</p>'+
+   '<p><b>Contrôle des sources :</b> journal de caisse '+(ir.ok?'disponible':'indisponible')+' ; dépenses '+(er.ok?'disponibles':'indisponibles')+' ; mouvements de stock '+(mr.ok?'disponibles':'indisponibles')+' ; détails des ventes '+(pr.ok?'disponibles':'incomplets')+'.</p>';
+   const entries=[];
+   sr.data.forEach(x=>entries.push({date:x.created_at,type:'Vente',label:'Vente '+(x.numero_facture||x.id),amount:num(x.montant_total),currency:String(x.devise||'CDF').toUpperCase(),detail:'Vendeur : '+(x.vendeur_id||'non précisé')}));
+   if(ir.ok)ir.data.filter(x=>x.statut==='active').forEach(x=>entries.push({date:x.created_at,type:'Caisse · '+x.type_operation,label:x.motif||x.type_operation,amount:num(x.montant_signe),currency:String(x.devise||'CDF').toUpperCase(),detail:'Mouvement de trésorerie validé'}));
+   if(er.ok)er.data.forEach(x=>entries.push({date:x.created_at,type:'Dépense',label:(x.categorie||'Dépense')+' · '+(x.description||''),amount:-num(x.montant),currency:String(x.devise||'CDF').toUpperCase(),detail:'Dépense enregistrée'}));
+   if(mr.ok)mr.data.forEach(x=>entries.push({date:x.created_at,type:'Stock · '+(x.movement_type||'mouvement'),label:x.reason||'Mouvement de stock',amount:num(x.quantity),currency:'unités',detail:'Quantité : '+fmt(x.quantity)}));
+   entries.sort((a,b)=>new Date(b.date)-new Date(a.date));
+   journal.innerHTML=entries.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Date</th><th>Opération</th><th>Détail</th><th>Montant / quantité</th></tr></thead><tbody>'+entries.map(x=>'<tr><td>'+new Date(x.date).toLocaleString('fr-FR')+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.label)+'<div class="muted">'+esc(x.detail)+'</div></td><td style="text-align:right;white-space:nowrap">'+fmt(x.amount)+' '+esc(x.currency)+'</td></tr>').join('')+'</tbody></table></div>':'Aucune opération enregistrée sur cette période.';
+  }
+  try{await loadBalance();await loadPeriod();}catch(e){$('v82Balance').textContent='Erreur de lecture du bilan : '+(e.message||e);}
+ }
+
+ const oldShowFinance=window.show;if(typeof oldShowFinance==='function')window.show=function(s){if(s==='v82finance'){financialDashboard($('view'));return;}return oldShowFinance.apply(this,arguments);};
+ const oldBuildFinance=window.buildNav;if(typeof oldBuildFinance==='function')window.buildNav=function(){oldBuildFinance.apply(this,arguments);if(!patron())return;const nav=$('nav');if(!nav.querySelector('[data-sec="v82finance"]')){const b=document.createElement('button');b.type='button';b.dataset.sec='v82finance';b.textContent='Bilan et journal financier';b.onclick=()=>window.show('v82finance');nav.appendChild(b);}sortNav();};
+ window.GSMOV82={sortProducts,analytics,codes,archives,financialDashboard};
 })();
