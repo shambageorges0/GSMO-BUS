@@ -112,11 +112,27 @@
  }
  async function archives(host){
   if(!patron()){host.innerHTML='<p>Accès réservé au Patron.</p>';return;}
-  host.innerHTML='<h3>Archives des rapports et opérations</h3><p class="muted">L’archivage conserve une copie historique et ne supprime jamais les ventes ou les rapports originaux.</p><div id="v82ArchiveList">Chargement…</div>';
-  const client=sb();if(!client){$('v82ArchiveList').textContent='Supabase indisponible.';return;}
-  const r=await client.from('gsmo_archives').select('id,entity_type,record_id,created_at').order('created_at',{ascending:false}).limit(100);
-  if(r.error){$('v82ArchiveList').textContent='Archivage à activer : exécutez le fichier SQL de migration V82 fourni dans cette branche. Aucun historique n’a été supprimé.';return;}
-  $('v82ArchiveList').innerHTML=(r.data||[]).map(x=>'<p>'+esc(x.entity_type)+' · '+esc(x.record_id)+' · '+new Date(x.created_at).toLocaleString('fr-FR')+'</p>').join('')||'Aucune archive.';
+  host.innerHTML='<h3>Archives des rapports et opérations</h3><p class="muted">L’archivage conserve une copie datée dans un espace séparé. Il ne supprime jamais les ventes, les mouvements de stock ou les rapports originaux, afin de protéger les calculs de caisse et l’historique.</p><div id="v82ArchiveSources">Chargement des rapports et opérations récents…</div><h4>Éléments archivés</h4><div id="v82ArchiveList">Chargement…</div>';
+  const client=sb();if(!client){$('v82ArchiveSources').textContent='Supabase indisponible.';return;}
+  async function refresh(){
+   const [rr,sr,mr,ar]=await Promise.all([
+    client.from('vendor_reports').select('id,vendeur_id,contenu,created_at').order('created_at',{ascending:false}).limit(30),
+    client.from('sales').select('id,vendeur_id,montant_total,devise,created_at').order('created_at',{ascending:false}).limit(30),
+    client.from('stock_movements').select('id,movement_type,quantity,reason,created_at').order('created_at',{ascending:false}).limit(30),
+    client.from('gsmo_archives').select('id,entity_type,record_id,created_at').order('created_at',{ascending:false}).limit(100)
+   ]);
+   const missing=[rr,sr,mr].find(x=>x.error);if(missing)throw missing.error;
+   const hostList=$('v82ArchiveSources');
+   const section=(title,type,rows,summary)=>'<h4>'+title+'</h4>'+(rows||[]).map(x=>'<article style="border:1px solid #d8e1ec;border-radius:10px;padding:9px;margin:7px 0"><b>'+esc(summary(x))+'</b><div class="muted">'+new Date(x.created_at).toLocaleString('fr-FR')+'</div><button type="button" class="btn light" data-v82archive="'+type+'" data-id="'+x.id+'">ARCHIVER UNE COPIE</button></article>').join('')||'<p>Aucun élément récent.</p>';
+   hostList.innerHTML=section('Rapports journaliers','vendor_report',rr.data,x=>(x.contenu||'Rapport').slice(0,100))+section('Ventes','sale',sr.data,x=>'Vente '+fmt(x.montant_total)+' '+(x.devise||'CDF'))+section('Mouvements de stock','stock_movement',mr.data,x=>(x.movement_type||'Mouvement')+' · '+fmt(x.quantity)+' · '+(x.reason||''));
+   if(ar.error){$('v82ArchiveList').textContent='Table d’archives non activée : exécutez supabase-v82-archives.sql sur un environnement de test avant activation.';}
+   else $('v82ArchiveList').innerHTML=(ar.data||[]).map(x=>'<p>'+esc(x.entity_type)+' · '+esc(x.record_id)+' · '+new Date(x.created_at).toLocaleString('fr-FR')+'</p>').join('')||'Aucune archive.';
+   hostList.querySelectorAll('[data-v82archive]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Archiver une copie de cet élément ? L’original restera conservé.'))return;
+    b.disabled=true;try{const result=await client.rpc('gsmo_archive_record_v82',{p_entity_type:b.dataset.v82archive,p_record_id:b.dataset.id});if(result.error)throw result.error;await refresh();}catch(e){alert('Archivage non effectué : '+(e.message||e));b.disabled=false;}
+   });
+  }
+  try{await refresh();}catch(e){$('v82ArchiveSources').textContent='Archivage indisponible : '+(e.message||e)+'. Vérifiez le SQL V82 et les droits Patron.';}
  }
  const oldShow=window.show;
  if(typeof oldShow==='function')window.show=function(s){if(s==='v82stats'){analytics($('view'));return;}if(s==='v82codes'){codes($('view'));return;}if(s==='v82archives'){archives($('view'));return;}return oldShow.apply(this,arguments);};
