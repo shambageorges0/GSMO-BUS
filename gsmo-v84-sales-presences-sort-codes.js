@@ -59,8 +59,9 @@
    try{
     const args={p_request_id:requestId,p_seller_id:targetId,p_product_id:p.id,p_quantity:qty,p_unit_price:price,p_client_name:clientName||null,p_confirm_similar:false};
     let result=await client.rpc('gsmo_record_sale_v84',args);if(result.error)throw result.error;
+    if(result.data?.review_required){msg.className='notice';msg.textContent=result.data.message+' Le Patron doit décider dans « Ventes à confirmer ».';return;}
     if(result.data?.duplicate){
-     if(!confirm(result.data.message+'\n\nConfirmez-vous qu’il s’agit réellement d’une nouvelle vente et non du doublon ?')){msg.className='notice';msg.textContent='Vente annulée : aucun doublon créé.';return;}
+     if(!confirm(result.data.message+'\n\nConfirmez-vous qu’il s’agit réellement d’une nouvelle vente ?')){msg.className='notice';msg.textContent='Vente annulée : aucun doublon créé.';return;}
      result=await client.rpc('gsmo_record_sale_v84',{...args,p_confirm_similar:true});if(result.error)throw result.error;
     }
     if(!result.data?.succes||!result.data?.sale_id)throw new Error(result.data?.message||'La vente n’a pas été confirmée.');
@@ -121,6 +122,36 @@
    await refresh();
   }catch(e){$('v84AttHistory').innerHTML='<p class="error">Chargement impossible : '+esc(e.message||e)+'</p>';}
  }
+
+ async function saleReviewsScreen(){
+  const el=host(),client=sb();if(!el||!client)return;
+  el.innerHTML='<h3>Ventes à confirmer</h3><p class="muted">Lorsqu’un vendeur tente d’enregistrer une vente qui ressemble à une vente déjà enregistrée par le Patron, elle reste en attente. Le Patron vérifie puis confirme ou refuse.</p><div id="v84ReviewRows">Chargement…</div><button type="button" class="btn light full" id="v84ReviewRefresh">ACTUALISER</button>';
+  async function load(){
+   const box=$('v84ReviewRows');box.textContent='Chargement…';
+   try{
+    const {data,error}=await client.from('gsmo_sale_review_v84').select('*').eq('status','pending').order('created_at',{ascending:false});
+    if(error)throw error;const rows=data||[];
+    const ids=[...new Set(rows.map(x=>x.seller_id))],pids=[...new Set(rows.map(x=>x.product_id))];
+    const [pr,prod]=await Promise.all([
+     ids.length?client.from('profiles').select('id,nom').in('id',ids):Promise.resolve({data:[],error:null}),
+     pids.length?client.from('products').select('id,nom').in('id',pids):Promise.resolve({data:[],error:null})
+    ]);
+    if(pr.error)throw pr.error;if(prod.error)throw prod.error;
+    const names=new Map((pr.data||[]).map(x=>[x.id,x.nom])),products=new Map((prod.data||[]).map(x=>[x.id,x.nom]));
+    box.innerHTML=rows.length?rows.map(r=>'<article style="border:1px solid #c8dced;border-radius:10px;padding:12px;margin:9px 0;background:white"><b>'+esc(names.get(r.seller_id)||'Vendeur')+'</b><p>Produit : '+esc(products.get(r.product_id)||r.product_id)+'</p><p>Quantité : '+esc(r.quantity)+' · Prix unitaire : '+Number(r.unit_price).toLocaleString('fr-FR')+' CDF</p><p>Client : '+esc(r.client_name||'—')+'</p><p class="muted">Demande : '+new Date(r.created_at).toLocaleString('fr-FR')+'</p><button type="button" class="btn" data-v84-approve="'+r.id+'">CONFIRMER LA NOUVELLE VENTE</button> <button type="button" class="btn danger" data-v84-reject="'+r.id+'">REFUSER — DOUBLON</button></article>').join(''):'<p class="notice">Aucune vente en attente de confirmation.</p>';
+    box.querySelectorAll('[data-v84-approve]').forEach(b=>b.onclick=()=>decide(b.dataset.v84Approve,'approve',b));
+    box.querySelectorAll('[data-v84-reject]').forEach(b=>b.onclick=()=>decide(b.dataset.v84Reject,'reject',b));
+   }catch(e){box.innerHTML='<p class="error">Impossible de charger les demandes : '+esc(e.message||e)+'</p>';}
+  }
+  async function decide(id,decision,button){
+   const yes=decision==='approve'?'Confirmer cette nouvelle vente ? Elle sera ajoutée au stock vendu, à la caisse et au calcul de paie.':'Confirmer le refus ? Aucun stock ni caisse ne sera modifié.';
+   if(!confirm(yes))return;button.disabled=true;
+   try{const {data,error}=await client.rpc('gsmo_review_sale_v84',{p_review_id:id,p_decision:decision});if(error)throw error;if(!data?.succes)throw new Error(data?.message||'Décision non confirmée.');await load();}
+   catch(e){alert('Décision impossible : '+(e.message||e));button.disabled=false;}
+  }
+  $('v84ReviewRefresh').onclick=load;await load();
+ }
+
  function installProductSort(){
   const table=$('gsmoStockTable'),el=host();if(!table||!el||$('v84ProductSort'))return;
   const box=document.createElement('div');box.id='v84ProductSort';box.style.cssText='margin:12px 0;padding:10px;border:1px solid #c8dced;border-radius:10px;background:#f8fbff';
@@ -151,6 +182,7 @@
  window.show=function(section){
   if(section==='newSale'&&['patron','vendeur','associe'].includes(me()?.role)){saleScreen();return;}
   if(section==='teamAttendance'&&me()?.role==='patron'){attendanceScreen();return;}
+  if(section==='salesReview'&&me()?.role==='patron'){saleReviewsScreen();return;}
   const r=priorShow.apply(this,arguments);
   if(section==='products')setTimeout(installProductSort,80);
   return r;
@@ -158,11 +190,12 @@
  const priorBuild=window.buildNav;
  window.buildNav=function(){
   const r=typeof priorBuild==='function'?priorBuild.apply(this,arguments):undefined;
-  const nav=$('nav'),u=me();if(nav&&['patron','associe'].includes(u?.role)&&!nav.querySelector('[data-sec="newSale"]')){
+  const nav=$('nav'),u=me();if(nav&&u?.role==='patron'&&!nav.querySelector('[data-sec="salesReview"]')){const rb=document.createElement('button');rb.type='button';rb.dataset.sec='salesReview';rb.textContent='Ventes à confirmer';rb.onclick=()=>window.show('salesReview');nav.appendChild(rb);}
+  if(nav&&['patron','associe'].includes(u?.role)&&!nav.querySelector('[data-sec="newSale"]')){
    const b=document.createElement('button');b.type='button';b.dataset.sec='newSale';b.textContent='Enregistrer une vente';b.onclick=()=>window.show('newSale');nav.appendChild(b);
   }
   if(nav)[...nav.querySelectorAll('button')].sort((a,b)=>norm(a.textContent).localeCompare(norm(b.textContent),'fr')).forEach(b=>nav.appendChild(b));
   return r;
  };
- window.GSMOV84={saleScreen,attendanceScreen,installProductSort};
+ window.GSMOV84={saleScreen,attendanceScreen,saleReviewsScreen,installProductSort};
 })();
