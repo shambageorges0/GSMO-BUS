@@ -18,9 +18,12 @@
    (patron?'<label>Enregistrer la vente au nom de</label><select id="v84Role"><option value="patron">Patron (moi-même)</option><option value="vendeur">Un vendeur</option><option value="associe">Un associé</option></select><div id="v84TargetBox"></div>':'<p class="notice">Cette vente sera enregistrée sur votre compte et visible en temps réel par le Patron.</p>')+
    '<section id="v84SaleForm" style="display:none"><label>Produit</label><select id="v84Product"><option value="">Chargement des produits…</option></select>'+
    '<div id="v84Stock" class="muted"></div><label>Quantité</label><input id="v84Qty" type="number" min="0.01" step="0.01" value="1">'+
-   '<label>Prix unitaire (CDF)</label><input id="v84Price" type="number" min="0.01" step="0.01">'+
+   '<label>Prix unitaire initial du produit (CDF)</label><input id="v84OriginalPrice" type="number" min="0.01" step="0.01" readonly>'+
+   '<label>Réduction (%)</label><input id="v84DiscountPercent" type="number" min="0" max="100" step="0.01" value="0">'+
+   '<label>Montant de la réduction (CDF / unité)</label><input id="v84DiscountAmount" type="number" min="0" step="0.01" value="0">'+
+   '<label>Prix unitaire réellement payé après réduction (CDF)</label><input id="v84Price" type="number" min="0.01" step="0.01">'+
    '<label>Nom du client (facultatif)</label><input id="v84Client" maxlength="120" placeholder="Nom du client">'+
-   '<p id="v84Total" class="notice">Total : —</p><button type="button" class="btn full" id="v84Save">CONFIRMER ET ENREGISTRER LA VENTE</button><p id="v84Msg" role="status"></p></section>';
+   '<p id="v84Total" class="notice">Prix initial : — · Réduction : — · Total à payer : —</p><button type="button" class="btn full" id="v84Save">CONFIRMER ET ENREGISTRER LA VENTE</button><p id="v84Msg" role="status"></p></section>';
   let targetId=patron?null:actorId, targetName=patron?'Patron':(u.nom||'Mon compte'), products=[];
   const form=$('v84SaleForm');
   async function loadProducts(){
@@ -29,10 +32,15 @@
    $('v84Product').innerHTML='<option value="">— Choisir un produit —</option>'+products.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.nom)+' · stock '+esc(p.quantite)+'</option>').join('');
    if(!products.length)$('v84Stock').textContent='Aucun produit disponible en stock.';
   }
-  function updateTotal(){
-   const p=products.find(x=>x.id===$('v84Product').value),q=Number($('v84Qty').value),price=Number($('v84Price').value);
+  let discountEditedBy='percent';
+  function updateTotal(source){
+   if(source)discountEditedBy=source;
+   const p=products.find(x=>x.id===$('v84Product').value),q=Number($('v84Qty').value),original=Number($('v84OriginalPrice').value);
+   let pct=Math.max(0,Math.min(100,Number($('v84DiscountPercent').value)||0)),amount=Math.max(0,Number($('v84DiscountAmount').value)||0),unitDiscount=0;
+   if(original>0){if(discountEditedBy==='amount'){unitDiscount=Math.min(original,amount);pct=unitDiscount/original*100;$('v84DiscountPercent').value=pct.toFixed(2);}else{unitDiscount=original*pct/100;amount=unitDiscount;$('v84DiscountAmount').value=amount.toFixed(2);}$('v84Price').value=Math.max(0,original-unitDiscount).toFixed(2);}
+   const price=Number($('v84Price').value),before=q*original,discount=q*unitDiscount,total=q*price;
    $('v84Stock').textContent=p?'Stock disponible : '+p.quantite+' · '+(p.photo_url?'Photo disponible':''):'';
-   $('v84Total').textContent='Total : '+(q>0&&price>0?(q*price).toLocaleString('fr-FR')+' CDF':'—');
+   $('v84Total').textContent=q>0&&original>0&&price>0?'Prix initial : '+before.toLocaleString('fr-FR')+' CDF · Réduction : '+discount.toLocaleString('fr-FR')+' CDF ('+pct.toFixed(2)+' %) · Total à payer : '+total.toLocaleString('fr-FR')+' CDF':'Prix initial : — · Réduction : — · Total à payer : —';
   }
   async function chooseTarget(){
    const role=$('v84Role').value,box=$('v84TargetBox');
@@ -48,16 +56,16 @@
    }catch(e){box.innerHTML='<p class="error">Chargement des comptes impossible : '+esc(e.message||e)+'</p>';}
   }
   if(patron)$('v84Role').onchange=chooseTarget;
-  $('v84Product').onchange=()=>{const p=products.find(x=>x.id===$('v84Product').value);if(p)$('v84Price').value=Number(p.prix_vente||0);updateTotal();};
-  $('v84Qty').oninput=updateTotal;$('v84Price').oninput=updateTotal;
+  $('v84Product').onchange=()=>{const p=products.find(x=>x.id===$('v84Product').value);if(p){$('v84OriginalPrice').value=Number(p.prix_vente||0);$('v84DiscountPercent').value='0';$('v84DiscountAmount').value='0';discountEditedBy='percent';}updateTotal();};
+  $('v84Qty').oninput=()=>updateTotal();$('v84DiscountPercent').oninput=()=>updateTotal('percent');$('v84DiscountAmount').oninput=()=>updateTotal('amount');
   $('v84Save').onclick=async()=>{
-   const p=products.find(x=>x.id===$('v84Product').value),qty=Number($('v84Qty').value),price=Number($('v84Price').value),clientName=$('v84Client').value.trim();
+   const p=products.find(x=>x.id===$('v84Product').value),qty=Number($('v84Qty').value),price=Number($('v84Price').value),originalPrice=Number($('v84OriginalPrice').value),discountPercent=Number($('v84DiscountPercent').value)||0,discountAmount=Number($('v84DiscountAmount').value)||0,clientName=$('v84Client').value.trim();
    if(!targetId){alert('Sélectionnez le compte qui doit recevoir cette vente.');return;}
-   if(!p||!Number.isFinite(qty)||qty<=0||qty>Number(p.quantite)||!Number.isFinite(price)||price<=0){alert('Vérifiez le produit, la quantité, le stock et le prix.');return;}
-   const total=qty*price;if(!confirm('Confirmer la vente ?\nCompte : '+targetName+'\nProduit : '+p.nom+'\nQuantité : '+qty+'\nTotal : '+total.toLocaleString('fr-FR')+' CDF\nLa vente et le salaire éventuel seront recalculés dans Supabase.'))return;
+   if(!p||!Number.isFinite(qty)||qty<=0||qty>Number(p.quantite)||!Number.isFinite(price)||price<=0||!Number.isFinite(originalPrice)||originalPrice<=0||price>originalPrice||discountPercent<0||discountPercent>100){alert('Vérifiez le produit, la quantité, le stock, le prix initial et la réduction.');return;}
+   const total=qty*price,before=qty*originalPrice,discount=before-total,actualPct=before?discount*100/before:0;if(!confirm('Confirmer la vente ?\nCompte : '+targetName+'\nProduit : '+p.nom+'\nQuantité : '+qty+'\nPrix initial total : '+before.toLocaleString('fr-FR')+' CDF\nRéduction : '+discount.toLocaleString('fr-FR')+' CDF ('+actualPct.toFixed(2)+' %)\nTotal réellement payé : '+total.toLocaleString('fr-FR')+' CDF\nLa vente, la caisse et le salaire éventuel seront recalculés dans Supabase.'))return;
    const btn=$('v84Save'),msg=$('v84Msg'),requestId=uuid();btn.disabled=true;msg.className='notice';msg.textContent='Enregistrement sécurisé…';
    try{
-    const args={p_request_id:requestId,p_seller_id:targetId,p_product_id:p.id,p_quantity:qty,p_unit_price:price,p_client_name:clientName||null,p_confirm_similar:false};
+    const args={p_request_id:requestId,p_seller_id:targetId,p_product_id:p.id,p_quantity:qty,p_unit_price:price,p_client_name:clientName||null,p_confirm_similar:false,p_original_unit_price:originalPrice,p_discount_percent:actualPct,p_discount_amount:discount};
     let result=await client.rpc('gsmo_record_sale_v84',args);if(result.error)throw result.error;
     if(result.data?.review_required){msg.className='notice';msg.textContent=result.data.message+' Le Patron doit décider dans « Ventes à confirmer ».';return;}
     if(result.data?.duplicate){
@@ -66,7 +74,7 @@
     }
     if(!result.data?.succes||!result.data?.sale_id)throw new Error(result.data?.message||'La vente n’a pas été confirmée.');
     msg.className='success';msg.textContent='Vente enregistrée. Référence : '+result.data.sale_id+'. Le vendeur et le Patron voient la vente dans leurs comptes. Le stock, la caisse et le calcul de paie ont été actualisés par Supabase.';
-    $('v84Qty').value='1';$('v84Client').value='';await loadProducts();$('v84Product').value='';$('v84Price').value='';updateTotal();
+    $('v84Qty').value='1';$('v84Client').value='';await loadProducts();$('v84Product').value='';$('v84OriginalPrice').value='';$('v84Price').value='';$('v84DiscountPercent').value='0';$('v84DiscountAmount').value='0';updateTotal();
    }catch(e){msg.className='error';msg.textContent='Vente non enregistrée : '+(e.message||e);}
    finally{btn.disabled=false;}
   };
@@ -138,7 +146,7 @@
     ]);
     if(pr.error)throw pr.error;if(prod.error)throw prod.error;
     const names=new Map((pr.data||[]).map(x=>[x.id,x.nom])),products=new Map((prod.data||[]).map(x=>[x.id,x.nom]));
-    box.innerHTML=rows.length?rows.map(r=>'<article style="border:1px solid #c8dced;border-radius:10px;padding:12px;margin:9px 0;background:white"><b>'+esc(names.get(r.seller_id)||'Vendeur')+'</b><p>Produit : '+esc(products.get(r.product_id)||r.product_id)+'</p><p>Quantité : '+esc(r.quantity)+' · Prix unitaire : '+Number(r.unit_price).toLocaleString('fr-FR')+' CDF</p><p>Client : '+esc(r.client_name||'—')+'</p><p class="muted">Demande : '+new Date(r.created_at).toLocaleString('fr-FR')+'</p><button type="button" class="btn" data-v84-approve="'+r.id+'">CONFIRMER LA NOUVELLE VENTE</button> <button type="button" class="btn danger" data-v84-reject="'+r.id+'">REFUSER — DOUBLON</button></article>').join(''):'<p class="notice">Aucune vente en attente de confirmation.</p>';
+    box.innerHTML=rows.length?rows.map(r=>'<article style="border:1px solid #c8dced;border-radius:10px;padding:12px;margin:9px 0;background:white"><b>'+esc(names.get(r.seller_id)||'Vendeur')+'</b><p>Produit : '+esc(products.get(r.product_id)||r.product_id)+'</p><p>Quantité : '+esc(r.quantity)+' · Prix unitaire net : '+Number(r.unit_price).toLocaleString('fr-FR')+' CDF</p><p>Réduction : '+Number(r.montant_reduction||0).toLocaleString('fr-FR')+' CDF ('+Number(r.reduction_pourcentage||0).toFixed(2)+' %)</p><p>Client : '+esc(r.client_name||'—')+'</p><p class="muted">Demande : '+new Date(r.created_at).toLocaleString('fr-FR')+'</p><button type="button" class="btn" data-v84-approve="'+r.id+'">CONFIRMER LA NOUVELLE VENTE</button> <button type="button" class="btn danger" data-v84-reject="'+r.id+'">REFUSER — DOUBLON</button></article>').join(''):'<p class="notice">Aucune vente en attente de confirmation.</p>';
     box.querySelectorAll('[data-v84-approve]').forEach(b=>b.onclick=()=>decide(b.dataset.v84Approve,'approve',b));
     box.querySelectorAll('[data-v84-reject]').forEach(b=>b.onclick=()=>decide(b.dataset.v84Reject,'reject',b));
    }catch(e){box.innerHTML='<p class="error">Impossible de charger les demandes : '+esc(e.message||e)+'</p>';}
