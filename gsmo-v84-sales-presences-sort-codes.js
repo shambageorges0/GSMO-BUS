@@ -65,7 +65,7 @@
    const total=qty*price,before=qty*originalPrice,discount=before-total,actualPct=before?discount*100/before:0;if(!confirm('Confirmer la vente ?\nCompte : '+targetName+'\nProduit : '+p.nom+'\nQuantité : '+qty+'\nPrix initial total : '+before.toLocaleString('fr-FR')+' CDF\nRéduction : '+discount.toLocaleString('fr-FR')+' CDF ('+actualPct.toFixed(2)+' %)\nTotal réellement payé : '+total.toLocaleString('fr-FR')+' CDF\nLa vente, la caisse et le salaire éventuel seront recalculés dans Supabase.'))return;
    const btn=$('v84Save'),msg=$('v84Msg'),requestId=uuid();btn.disabled=true;msg.className='notice';msg.textContent='Enregistrement sécurisé…';
    try{
-    const args={p_request_id:requestId,p_seller_id:targetId,p_product_id:p.id,p_quantity:qty,p_unit_price:price,p_client_name:clientName||null,p_confirm_similar:false,p_original_unit_price:originalPrice,p_discount_percent:actualPct,p_discount_amount:discount/qty};
+    const args={p_request_id:requestId,p_seller_id:targetId,p_product_id:p.id,p_quantity:qty,p_unit_price:price,p_client_name:clientName||null,p_confirm_similar:false,p_original_unit_price:originalPrice,p_discount_percent:actualPct,p_discount_amount:discount};
     let result=await client.rpc('gsmo_record_sale_v84',args);if(result.error)throw result.error;
     if(result.data?.review_required){msg.className='notice';msg.textContent=result.data.message+' Le Patron doit décider dans « Ventes à confirmer ».';return;}
     if(result.data?.duplicate){
