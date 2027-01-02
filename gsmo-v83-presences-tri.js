@@ -126,5 +126,11 @@
  if(typeof oldShow==='function')window.show=function(section){if(section==='teamAttendance'&&user()?.role==='patron'){patronAttendance();return;}return oldShow.apply(this,arguments)};
  const oldBuild=window.buildNav;
  if(typeof oldBuild==='function')window.buildNav=function(){const r=oldBuild.apply(this,arguments);const nav=$('nav');if(nav)[...nav.querySelectorAll('button')].sort((a,b)=>norm(a.textContent).localeCompare(norm(b.textContent),'fr',{sensitivity:'base'})).forEach(b=>nav.appendChild(b));return r};
+ const priorAddQty=window.addQty;
+ if(typeof priorAddQty==='function')window.addQty=function(i){
+  const p=(typeof products!=='undefined'&&Array.isArray(products))?products[Number(i)]:null;
+  const before=Number(p?.qty||0);priorAddQty.apply(this,arguments);
+  if(p&&Number(p.qty)!==before){p.updatedAt=new Date().toISOString();if(typeof save==='function')save();}
+ };
  window.GSMOV83={patronAttendance,sortProductsArray};
 })();
