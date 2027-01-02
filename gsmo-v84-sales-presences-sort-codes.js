@@ -158,8 +158,8 @@
  const priorBuild=window.buildNav;
  window.buildNav=function(){
   const r=typeof priorBuild==='function'?priorBuild.apply(this,arguments):undefined;
-  const nav=$('nav'),u=me();if(nav&&u?.role==='associe'&&!nav.querySelector('[data-sec="newSale"]')){
-   const b=document.createElement('button');b.type='button';b.dataset.sec='newSale';b.textContent='Nouvelle vente';b.onclick=()=>window.show('newSale');nav.appendChild(b);
+  const nav=$('nav'),u=me();if(nav&&['patron','associe'].includes(u?.role)&&!nav.querySelector('[data-sec="newSale"]')){
+   const b=document.createElement('button');b.type='button';b.dataset.sec='newSale';b.textContent='Enregistrer une vente';b.onclick=()=>window.show('newSale');nav.appendChild(b);
   }
   if(nav)[...nav.querySelectorAll('button')].sort((a,b)=>norm(a.textContent).localeCompare(norm(b.textContent),'fr')).forEach(b=>nav.appendChild(b));
   return r;
