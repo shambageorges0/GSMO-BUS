@@ -18,7 +18,7 @@
    (patron?'<label>Enregistrer la vente au nom de</label><select id="v84Role"><option value="patron">Patron (moi-même)</option><option value="vendeur">Un vendeur</option><option value="associe">Un associé</option></select><div id="v84TargetBox"></div>':'<p class="notice">Cette vente sera enregistrée sur votre compte et visible en temps réel par le Patron.</p>')+
    '<section id="v84SaleForm" style="display:none"><label>Produit</label><select id="v84Product"><option value="">Chargement des produits…</option></select>'+
    '<div id="v84Stock" class="muted"></div><label>Quantité</label><input id="v84Qty" type="number" min="0.01" step="0.01" value="1">'+
-   '<label>Prix unitaire initial du produit (CDF)</label><input id="v84Price" type="number" min="0.01" step="0.01">'+
+   '<label>Prix unitaire initial (repris automatiquement du prix de vente enregistré dans le stock)</label><input id="v84Price" type="number" min="0.01" step="0.01" readonly aria-readonly="true"><p id="v86NetUnit" class="notice">Prix unitaire après réduction : —</p>'+
    '<label>Réduction (%)</label><input id="v84DiscountPercent" type="number" min="0" max="100" step="0.01" value="0">'+
    '<label>Réduction (montant CDF)</label><input id="v84DiscountAmount" type="number" min="0" step="0.01" value="0">'+
    '<p id="v84Total" class="notice">Prix initial : — · Réduction : — · Total à payer : —</p>'+
@@ -42,6 +42,7 @@
    else{percent=subtotal>0?amount/subtotal*100:0;$('v84DiscountPercent').value=percent.toFixed(2);}
    const net=Math.max(0,subtotal-amount);
    $('v84Stock').textContent=p?'Stock disponible : '+p.quantite+' · '+(p.photo_url?'Photo disponible':''):'';
+   $('v86NetUnit').textContent='Prix unitaire réellement payé après réduction : '+(q>0?Math.max(0,net/q):0).toLocaleString('fr-FR')+' CDF';
    $('v84Total').textContent='Prix initial : '+subtotal.toLocaleString('fr-FR')+' CDF · Réduction : '+percent.toFixed(2)+' % ('+amount.toLocaleString('fr-FR')+' CDF) · Total à payer : '+net.toLocaleString('fr-FR')+' CDF';
    return {subtotal,percent,amount,total:net};
   }
