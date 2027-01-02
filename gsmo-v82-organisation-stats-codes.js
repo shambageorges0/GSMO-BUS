@@ -76,7 +76,7 @@
  function loadScript(url,globalName){
   return new Promise((resolve,reject)=>{if(window[globalName])return resolve();const s=document.createElement('script');s.src=url;s.onload=()=>window[globalName]?resolve():reject(new Error('Bibliothèque non chargée'));s.onerror=()=>reject(new Error('Connexion requise pour générer le visuel du code.'));document.head.appendChild(s);});
  }
- function newCode(){const bytes=new Uint8Array(8);crypto.getRandomValues(bytes);return 'GSMO'+Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();}
+ function newCode(p){const id=String(p&&p.id||'').replace(/-/g,'').toUpperCase();if(!/^[0-9A-F]{32}$/.test(id))throw new Error('Le produit doit d’abord être synchronisé pour disposer de son identifiant unique.');return 'GSMO-PRODUIT-'+id;}
  async function codes(host){
   if(!patron()){host.innerHTML='<p>Accès réservé au Patron.</p>';return;}
   sortProducts();
@@ -91,7 +91,7 @@
    const i=$('v82Product').value;if(i==='')return;
    const p=products[Number(i)],status=$('v82CodeStatus');if(!confirm('Confirmer la création ou la mise à jour des codes du produit « '+p.name+' » ?'))return;
    try{
-    if(!p.codeQr)p.codeQr=newCode();if(!p.codeBarres)p.codeBarres=p.codeQr;
+    if(!p.codeQr)p.codeQr=newCode(p);if(!p.codeBarres)p.codeBarres='GSMO'+String(p.id).replace(/-/g,'').slice(0,20).toUpperCase();
     if(!p.id||!/^[0-9a-f-]{36}$/i.test(String(p.id))){if(typeof window.gsmoSyncSupabaseProducts==='function')await window.gsmoSyncSupabaseProducts();}
     if(!p.id||!/^[0-9a-f-]{36}$/i.test(String(p.id)))throw new Error('Le produit doit être synchronisé avant de sauvegarder son code.');
     const client=sb();if(!client)throw new Error('Connexion Supabase indisponible.');
