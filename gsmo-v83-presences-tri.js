@@ -91,14 +91,37 @@
   if(typeof products==='undefined'||!Array.isArray(products))return;
   const key=sortMode();products.sort((a,b)=>cmp(a,b,key,products.indexOf(a),products.indexOf(b)));
  }
+ function sortStockDom(target){
+  const body=target?.querySelector('#gsmoStockTable tbody');if(!body)return;
+  const key=sortMode(),headers=[...body.querySelectorAll('tr')].filter(r=>r.cells.length===1),groups=[];
+  let current=null;
+  [...body.querySelectorAll('tr')].forEach(r=>{if(r.cells.length===1){current={head:r,rows:[],cat:String(r.cells[0].textContent||'').replace(/\\s*\\(\\d+\\).*$/,'').trim()};groups.push(current)}else if(current)current.rows.push(r)});
+  const all=(typeof products!=='undefined'&&Array.isArray(products))?products:[];
+  const lookup=name=>all.find(p=>norm(p.name||p.nom)===norm(name));
+  groups.forEach(g=>g.rows.sort((a,b)=>{const pa=lookup(a.cells[1]?.textContent),pb=lookup(b.cells[1]?.textContent);if(!pa||!pb)return 0;return cmp(pa,pb,key,all.indexOf(pa),all.indexOf(pb))}));
+  if(key==='cat_asc'||key==='name_asc'||key==='name_desc')groups.sort((a,b)=>norm(a.cat).localeCompare(norm(b.cat),'fr'));
+  else groups.sort((a,b)=>{const pa=lookup(a.rows[0]?.cells[1]?.textContent),pb=lookup(b.rows[0]?.cells[1]?.textContent);return pa&&pb?cmp(pa,pb,key,all.indexOf(pa),all.indexOf(pb)):0});
+  const frag=document.createDocumentFragment();groups.forEach(g=>{frag.appendChild(g.head);g.rows.forEach(r=>frag.appendChild(r))});body.replaceChildren(frag);
+ }
  function addSortControl(target){
   const table=target?.querySelector('#gsmoStockTable');if(!table||target.querySelector('#v83ProductSort'))return;
   const wrap=document.createElement('div');wrap.id='v83ProductSort';wrap.style.margin='14px 0';
   wrap.innerHTML='<label for="v83SortSelect">Trier les produits et catégories</label><select id="v83SortSelect" style="width:100%;padding:10px;border-radius:8px"><option value="name_asc">Nom du produit — A à Z</option><option value="name_desc">Nom du produit — Z à A</option><option value="cat_asc">Catégorie — A à Z</option><option value="created_desc">Date d’enregistrement — récent d’abord</option><option value="created_asc">Date d’enregistrement — ancien d’abord</option><option value="updated_desc">Dernière modification — récente d’abord</option><option value="updated_asc">Dernière modification — ancienne d’abord</option><option value="rate_desc">Taux d’écoulement — élevé d’abord</option><option value="rate_asc">Taux d’écoulement — faible d’abord</option><option value="qty_desc">Quantité en stock — élevée d’abord</option><option value="qty_asc">Quantité en stock — faible d’abord</option></select>';
-  table.parentElement.insertBefore(wrap,table);const select=$('v83SortSelect');select.value=sortMode();select.onchange=()=>{setSortMode(select.value);sortProductsArray();if(typeof window.renderProducts==='function')window.renderProducts(target)};
+  table.parentElement.insertBefore(wrap,table);const select=$('v83SortSelect');select.value=sortMode();select.onchange=()=>{setSortMode(select.value);sortProductsArray();sortStockDom(target)};sortStockDom(target);
  }
  const oldRender=window.renderProducts;
- if(typeof oldRender==='function')window.renderProducts=function(target){sortProductsArray();const out=oldRender.apply(this,arguments);setTimeout(()=>addSortControl(target||$('view')),0);return out};
+ if(typeof oldRender==='function')window.renderProducts=function(target){
+  sortProductsArray();const out=oldRender.apply(this,arguments);const host=target||$('view');
+  setTimeout(()=>{addSortControl(host);sortStockDom(host);const add=host?.querySelector('#addProduct');if(add&&!add.dataset.v83Bound){add.dataset.v83Bound='1';add.onclick=()=>{
+    const name=host.querySelector('#pname')?.value.trim()||'',cat=host.querySelector('#pcat')?.value.trim()||'',buy=Number(host.querySelector('#pbuy')?.value),qty=Number(host.querySelector('#pqty')?.value);
+    if(!name||!Number.isFinite(buy)||buy<0||!Number.isFinite(qty)||qty<0){host.querySelector('#productMsg').textContent='Remplissez correctement le nom, le prix et la quantité.';return;}
+    const same=products.find(p=>norm(p.name||p.nom)===norm(name)&&norm(p.cat||p.category)===norm(cat)&&Number(p.buy??p.prix_achat)===buy);
+    const conflict=products.find(p=>norm(p.name||p.nom)===norm(name)&&p!==same);
+    if(conflict&&!same&&!confirm('Un produit portant ce nom existe déjà avec une autre catégorie ou un autre prix. Confirmer la création d’une fiche distincte ?'))return;
+    if(same){if(!confirm('Ce produit existe déjà avec les mêmes caractéristiques. Ajouter '+qty+' unité(s) à la fiche existante ?'))return;same.qty=Number(same.qty||0)+qty;same.updatedAt=new Date().toISOString();}
+    else{if(!confirm('Confirmer la création du produit '+name+' ?'))return;products.push({name,cat,buy,qty,opening:qty,lost:0,sold:0,transport:0,photoUrl:'',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});}
+    if(typeof save==='function')save();window.renderProducts(host);
+  }}},0);return out};
  const oldShow=window.show;
  if(typeof oldShow==='function')window.show=function(section){if(section==='teamAttendance'&&user()?.role==='patron'){patronAttendance();return;}return oldShow.apply(this,arguments)};
  const oldBuild=window.buildNav;
